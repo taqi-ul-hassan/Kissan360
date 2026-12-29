@@ -7,3 +7,5 @@ PostgreSQL migration applied on isolated loopback port 55432. Seed complete (396
 Random forests trained twice, metrics reproduced. ML unit/API test passed. See ml-service/evaluation.json and datasets/README.md. Local artifacts ignored.
 
 React/Vite connected. Production UI build and 3 Playwright tests passed. Partial localization. API integration tests passed. Open-Meteo live response verified.
+
+Integration suite extended to upload isolation. Back-end build and lint passed. Both npm audits clean. Compose files and backup utilities added, Docker unavailable here.

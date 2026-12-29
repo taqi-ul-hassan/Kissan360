@@ -457,6 +457,20 @@ function Plan({ row }) {
             {r.crop} · {t("What if?")}
           </h3>
           <p>{r.reason}</p>
+          <details>
+            <summary>Suitability factors</summary>
+            <p>Rule points before weighting. These are not probabilities.</p>
+            {Object.entries(r.factors || {}).map(([key, v]) => (
+              <p key={key}>
+                {cap(key)} · {Math.round(v * 100)}/100{" "}
+                {row.weights && " × weight " + row.weights[key]}
+              </p>
+            ))}
+            <p>
+              Where supported, the classifier contributes 20% of the score.
+              Estimates are experimental.
+            </p>
+          </details>
           <p>
             Break-even {money(r.breakEvenPrice)}/kg · ROI {r.roi?.toFixed(1)}% ·
             Production {Math.round(r.production)} kg
@@ -479,6 +493,18 @@ function Plan({ row }) {
         </div>
         <div>
           <h3>{t("Land allocation")}</h3>
+          <p>
+            {(acres - sum(a, (x) => x.allocated)).toFixed(2)} ac unallocated ·{" "}
+            {money(sum(a, (x) => x.investment + x.allocationProfit))} revenue
+          </p>
+          {a
+            .filter((x) => x.allocated > 0)
+            .map((x) => (
+              <p key={x.crop}>
+                {x.crop} · {((100 * x.allocated) / acres).toFixed(1)}% ·{" "}
+                {money(x.investment)} cost · {money(x.allocationProfit)} profit
+              </p>
+            ))}
           <PieChart width={245} height={195}>
             <Pie
               isAnimationActive={false}
