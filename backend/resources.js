@@ -282,8 +282,8 @@ export function resources(api, db) {
       409,
       "Dates unavailable",
     );
-    res.json(
-      await db.booking.create({
+    const booking = await db.$transaction(async (tx) => {
+      const row = await tx.booking.create({
         data: {
           ...b,
           start,
@@ -292,8 +292,19 @@ export function resources(api, db) {
           amount: Number(m.rate) * b.units,
           data: { name: m.name },
         },
-      }),
-    );
+      });
+      await tx.notification.create({
+        data: {
+          userId: m.userId,
+          kind: "booking",
+          link: "/bookings",
+          text: `New booking request for ${m.name} · ${b.start} to ${b.end}`,
+          dedupeKey: `booking:${row.id}:pending`,
+        },
+      });
+      return row;
+    });
+    res.json(booking);
   });
   api.patch("/bookings/:id", async (req, res) => {
     const id = req.params.id,
@@ -315,6 +326,15 @@ export function resources(api, db) {
       await tx.booking.update({
         where: { id, status: b.status },
         data: { status },
+      });
+      await tx.notification.create({
+        data: {
+          userId: owner ? b.userId : b.machine.userId,
+          kind: "booking",
+          link: "/bookings",
+          text: `${b.machine.name} booking ${status}`,
+          dedupeKey: `booking:${id}:${status}`,
+        },
       });
       if (status === "completed")
         await tx.entry.create({

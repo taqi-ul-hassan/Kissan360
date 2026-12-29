@@ -42,6 +42,10 @@ export async function ml(path, body) {
   return null;
 }
 export function finance(acres, kgPerAcre, price, costPerAcre) {
+  if (![acres, kgPerAcre, price, costPerAcre].every(Number.isFinite) ||
+      acres <= 0 || kgPerAcre < 0 || price < 0 || costPerAcre < 0) {
+    throw new RangeError("Area must be positive and yield, price and cost must be nonnegative finite numbers");
+  }
   const production = kgPerAcre * acres,
     revenue = production * price,
     cost = acres * costPerAcre,

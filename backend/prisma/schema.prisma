@@ -31,6 +31,8 @@ model User {
   complaints Complaint[]
   uploads    Upload[]
   audits     Audit[]
+  notifications Notification[]
+  favorites Favorite[]
 }
 
 model Session {
@@ -113,6 +115,7 @@ model Machine {
   userId    String
   user      User      @relation(fields: [userId], references: [id])
   bookings  Booking[]
+  favorites Favorite[]
 
   @@index([userId])
 }
@@ -248,4 +251,32 @@ model Weather {
   farm      Farm     @relation(fields: [farmId], references: [id])
 
   @@index([farmId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  text      String
+  link      String?
+  read      Boolean  @default(false)
+  dedupeKey String?
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, read, createdAt])
+}
+
+model Favorite {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  machineId String
+  machine   Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, machineId])
+  @@index([machineId])
 }

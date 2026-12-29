@@ -34,6 +34,13 @@ function client() {
 test("loss, zero division and constrained allocation", async () => {
   assert.equal(finance(2, 3, 4, 20).profit, -16);
   assert.equal(finance(1, 0, 0, 0).roi, null);
+  for (const args of [
+    [0, 1, 1, 1],
+    [1, -1, 1, 1],
+    [1, 1, Infinity, 1],
+  ]) {
+    assert.throws(() => finance(...args), RangeError);
+  }
   const rows = await recommend(
     { acres: 3, water: "medium", ph: 7 },
     { budget: 15000, season: "Rabi" },
@@ -54,6 +61,14 @@ test("isolated database workflows", async (t) => {
   let machine, uploaded;
   t.after(async () => {
     const userId = user.id;
+    const bookings = await db.booking.findMany({
+      where: { userId },
+      select: { id: true },
+    });
+    for (const { id } of bookings)
+      await db.notification.deleteMany({
+        where: { dedupeKey: { startsWith: `booking:${id}:` } },
+      });
     if (uploaded) {
       await db.upload.deleteMany({ where: { userId } });
       const { unlinkSync } = await import("node:fs");
@@ -145,7 +160,17 @@ test("isolated database workflows", async (t) => {
   };
   const first = await f("bookings", req),
     second = await f("bookings", req);
+  assert.ok(
+    (await o("state")).notifications.some(
+      (n) => n.dedupeKey === `booking:${first.id}:pending`,
+    ),
+  );
   await o("bookings/" + first.id, { status: "accepted" }, "PATCH");
+  assert.ok(
+    (await f("state")).notifications.some(
+      (n) => n.dedupeKey === `booking:${first.id}:accepted`,
+    ),
+  );
   await o("bookings/" + second.id, { status: "accepted" }, "PATCH", 409);
   await o("bookings/" + first.id, { status: "completed" }, "PATCH");
   await f("reviews", { bookingId: first.id, text: "Test", rating: 4 });

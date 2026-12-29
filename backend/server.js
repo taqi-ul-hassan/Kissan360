@@ -6,6 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { rateLimit } from "express-rate-limit";
 import { auth, check, safe } from "./auth.js";
 import { resources, flat, weights, quote } from "./resources.js";
+import { notifications, refreshTaskReminders } from "./notifications.js";
 import { ml } from "./planning.js";
 import { weather } from "./weather.js";
 import { parse } from "csv-parse/sync";
@@ -71,6 +72,8 @@ api.get("/state", async (req, res) => {
     plans: [],
     tasks: [],
     bookings: [],
+    notifications: [],
+    favorites: [],
     complaints: [],
     users: [],
     weights: await weights(db),
@@ -97,6 +100,18 @@ api.get("/state", async (req, res) => {
     })
   ).map(({ booking, ...r }) => ({ ...r, ...booking }));
   if (u) {
+    await refreshTaskReminders(db, userId);
+    s.notifications = await db.notification.findMany({
+      where: { userId },
+      orderBy,
+      take: 200,
+    });
+    s.favorites = (
+      await db.favorite.findMany({
+        where: { userId },
+        select: { machineId: true },
+      })
+    ).map((x) => x.machineId);
     for (let [key, m] of Object.entries({
       farms: "farm",
       transactions: "entry",
@@ -197,7 +212,8 @@ api.post("/upload", file, async (req, res) => {
           ContentType: mime,
         }),
       );
-    else await fs.writeFile("../storage/" + id, req.file.buffer, { flag: "wx" });
+    else
+      await fs.writeFile("../storage/" + id, req.file.buffer, { flag: "wx" });
   } catch (error) {
     await db.upload.delete({ where: { id } }).catch(() => {});
     throw error;
@@ -218,6 +234,7 @@ api.post("/import", file, async (req, res) => {
     }),
   );
 });
+notifications(api, db);
 resources(api, db);
 api.use((err, req, res, next) => {
   const conflict =
@@ -230,19 +247,17 @@ api.use((err, req, res, next) => {
       ? 404
       : err.status || (/Zod|Multer|Csv/.test(err.name) ? 400 : 500);
   if (code === 500) console.error(err.name, err.code, req.path);
-  res
-    .status(code)
-    .json({
-      error: conflict
-        ? "Conflicting dates, duplicate or linked records"
-        : err.status
-          ? err.message
-          : err.issues?.length
-            ? "Invalid field: " + err.issues[0].path.join(".")
-            : code === 404
-              ? "Record not found"
-              : "Request failed",
-    });
+  res.status(code).json({
+    error: conflict
+      ? "Conflicting dates, duplicate or linked records"
+      : err.status
+        ? err.message
+        : err.issues?.length
+          ? "Invalid field: " + err.issues[0].path.join(".")
+          : code === 404
+            ? "Record not found"
+            : "Request failed",
+  });
 });
 app.listen(process.env.PORT || 4000, process.env.HOST || "127.0.0.1", () =>
   console.log("Kissan360 API ready"),
