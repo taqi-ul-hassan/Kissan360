@@ -23,4 +23,12 @@ Verification after changes includes three Playwright tests, two API integration 
 - Applied additive migration `202612290002_notifications`. Five browser tests, three API integration tests, backend lint and Prisma validation passed. The frontend production build passed with a bundle-size warning. A mobile dark Urdu screenshot is in `docs/screenshots/mobile-urdu-dark.png`.
 - The full scope remains open, including recurring tasks, image galleries, full Urdu, a complete modular frontend, complete security and accessibility review, backup restoration and Docker verification. See the milestone table above for other gaps.
 
+## Cinematic, voice and video work
+
+- `/presentation` provides a user-triggered player, subtitle tracks, skip and replay, plus an opt-in first-visit setting. The film, presenter portrait and recorded voice were not supplied. Subtitle timings are a production proposal and have not been validated against a finished film.
+- Saathi uses browser speech where available and offers typed input. Responses are limited to stored farm, weather, market and planning data. A Khata entry requires explicit confirmation. Recognition and text-to-speech depend on the browser and installed voices.
+- Crop video reports use administrator review, with no automated diagnosis. The learning center is configurable and starts empty pending licensed videos. Consultation design is documentation only. Machinery supports a single demonstration video. More extensive review, video lifecycle tools, recordings and expert consultations remain open.
+
+The video milestone uses additive migration `202612290003_crop_reports`. A generated test clip verified actual intro playback and replay. All 10 frontend browser tests and all 4 backend integration tests passed after integration. The video test covers valid MP4 and WebM, duration and content rejection, access checks, range playback, administrator review and machinery video ownership. The frontend production build passed. The finished introduction and licensed library material remain unavailable, and real presenter identity or voice cannot be included without those assets. Docker remains untested on this host.
+
 Never treat estimated crop suitability as a validated probability. Data sources and measured results are in `datasets/README.md` and `ml-service/evaluation.json`.

@@ -6,6 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { rateLimit } from "express-rate-limit";
 import { auth, check, safe } from "./auth.js";
 import { resources, flat, weights, quote } from "./resources.js";
+import { cropReports } from "./crop-reports.js";
 import { notifications, refreshTaskReminders } from "./notifications.js";
 import { ml } from "./planning.js";
 import { weather } from "./weather.js";
@@ -13,6 +14,10 @@ import { parse } from "csv-parse/sync";
 import multer from "multer";
 import { fileTypeFromBuffer } from "file-type";
 import fs from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import ffprobe from "ffprobe-static";
 import {
   S3Client,
   GetObjectCommand,
@@ -26,6 +31,9 @@ const Bucket = process.env.S3_BUCKET,
     Bucket &&
     new S3Client({ endpoint: process.env.S3_ENDPOINT, forcePathStyle: true });
 const file = multer({ limits: { fileSize: 5000000, files: 1 } }).single("file");
+const videoFile = multer({
+  limits: { fileSize: 40 * 1024 * 1024, files: 1 },
+}).single("file");
 app.use("/api", api);
 api.use(
   helmet(),
@@ -47,7 +55,7 @@ api.use((req, res, next) => {
     }
     check(
       req.is("application/json") ||
-        (["/upload", "/import"].includes(req.path) &&
+        (["/upload", "/video-upload", "/import"].includes(req.path) &&
           req.is("multipart/form-data") &&
           req.headers.origin),
       415,
@@ -72,6 +80,7 @@ api.get("/state", async (req, res) => {
     plans: [],
     tasks: [],
     bookings: [],
+    cropReports: [],
     notifications: [],
     favorites: [],
     complaints: [],
@@ -100,6 +109,11 @@ api.get("/state", async (req, res) => {
     })
   ).map(({ booking, ...r }) => ({ ...r, ...booking }));
   if (u) {
+    s.cropReports = await db.cropReport.findMany({
+      where: admin ? {} : { userId },
+      orderBy,
+      take: 200,
+    });
     await refreshTaskReminders(db, userId);
     s.notifications = await db.notification.findMany({
       where: { userId },
@@ -141,28 +155,57 @@ api.get("/state", async (req, res) => {
 api.get("/files/:id", async (req, res) => {
   const id = req.params.id,
     u = await db.upload.findUniqueOrThrow({ where: { id } });
-  if (u.userId !== req.user?.id)
-    check(
-      await db.machine.findFirst({
-        where: {
-          userId: u.userId,
-          active: true,
-          user: { verified: true, active: true },
-          data: { path: ["photo"], equals: "/api/files/" + id },
-        },
-      }),
-    );
+  if (u.userId !== req.user?.id) {
+    const cropReport =
+      req.user?.role === "admin" &&
+      (await db.cropReport.findFirst({ where: { videoId: id } }));
+    const machine = await db.machine.findFirst({
+      where: {
+        userId: u.userId,
+        active: true,
+        user: { verified: true, active: true },
+        OR: [
+          { data: { path: ["photo"], equals: "/api/files/" + id } },
+          { data: { path: ["video"], equals: "/api/files/" + id } },
+        ],
+      },
+    });
+    check(cropReport || machine);
+  }
   res.type(u.mime);
   if (u.mime === "application/pdf") res.attachment("receipt.pdf");
-  res.send(
-    s3
-      ? Buffer.from(
-          await (
-            await s3.send(new GetObjectCommand({ Bucket, Key: id }))
-          ).Body.transformToByteArray(),
-        )
-      : await fs.readFile("../storage/" + id),
-  );
+  const bytes = s3
+    ? Buffer.from(
+        await (
+          await s3.send(new GetObjectCommand({ Bucket, Key: id }))
+        ).Body.transformToByteArray(),
+      )
+    : await fs.readFile("../storage/" + id);
+  if (u.mime.startsWith("video/")) {
+    res.set("Accept-Ranges", "bytes");
+    if (req.headers.range) {
+      const match = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+      if (!match)
+        return res
+          .status(416)
+          .set("Content-Range", `bytes */${bytes.length}`)
+          .end();
+      const start = Number(match[1]),
+        end = match[2]
+          ? Math.min(Number(match[2]), bytes.length - 1)
+          : bytes.length - 1;
+      if (start >= bytes.length || end < start)
+        return res
+          .status(416)
+          .set("Content-Range", `bytes */${bytes.length}`)
+          .end();
+      return res
+        .status(206)
+        .set("Content-Range", `bytes ${start}-${end}/${bytes.length}`)
+        .send(bytes.subarray(start, end + 1));
+    }
+  }
+  res.send(bytes);
 });
 api.use((req, res, next) => {
   check(req.user, 401, "Please sign in");
@@ -220,6 +263,99 @@ api.post("/upload", file, async (req, res) => {
   }
   res.json({ url: "/api/files/" + id });
 });
+api.post("/video-upload", videoFile, async (req, res) => {
+  const mime = req.file && (await fileTypeFromBuffer(req.file.buffer))?.mime;
+  check(
+    ["video/mp4", "video/webm"].includes(mime),
+    400,
+    "Choose a valid MP4 or WebM video",
+  );
+  const temp = `../storage/${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temp, req.file.buffer, { flag: "wx" });
+    let metadata;
+    try {
+      const result = await promisify(execFile)(
+        ffprobe.path,
+        [
+          "-v",
+          "error",
+          "-show_entries",
+          "format=duration:stream=codec_type",
+          "-of",
+          "json",
+          temp,
+        ],
+        { timeout: 10000, maxBuffer: 65536 },
+      );
+      metadata = JSON.parse(result.stdout);
+    } catch {
+      check(false, 400, "Video could not be validated");
+    }
+    let duration = Number(metadata.format?.duration);
+    // Browser MediaRecorder WebM files often omit container duration. Scan
+    // video packet timestamps instead of accepting an unverified duration.
+    if (
+      (!Number.isFinite(duration) || duration <= 0) &&
+      mime === "video/webm"
+    ) {
+      try {
+        const packets = await promisify(execFile)(
+          ffprobe.path,
+          [
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "packet=pts_time,duration_time",
+            "-of",
+            "json",
+            temp,
+          ],
+          { timeout: 10000, maxBuffer: 4 * 1024 * 1024 },
+        );
+        const times = JSON.parse(packets.stdout)
+          .packets.map(
+            (p) => Number(p.pts_time) + (Number(p.duration_time) || 0),
+          )
+          .filter(Number.isFinite);
+        duration = times.length > 1 ? Math.max(...times) : 0;
+      } catch {
+        check(false, 400, "Video duration could not be verified");
+      }
+    }
+    check(
+      metadata.streams?.some((stream) => stream.codec_type === "video") &&
+        Number.isFinite(duration) &&
+        duration > 0 &&
+        duration <= 90,
+      400,
+      "Video must be 90 seconds or shorter",
+    );
+    const { id } = await db.upload.create({
+      data: { userId: req.user.id, size: req.file.size, mime },
+    });
+    try {
+      if (s3)
+        await s3.send(
+          new PutObjectCommand({
+            Bucket,
+            Key: id,
+            Body: req.file.buffer,
+            ContentType: mime,
+          }),
+        );
+      else await fs.rename(temp, "../storage/" + id);
+    } catch (error) {
+      await db.upload.delete({ where: { id } }).catch(() => {});
+      throw error;
+    }
+    res.json({ url: "/api/files/" + id, duration });
+  } finally {
+    await fs.unlink(temp).catch(() => {});
+  }
+});
 api.post("/import", file, async (req, res) => {
   check(req.user.role === "admin" && req.file);
   const rows = parse(req.file.buffer, {
@@ -235,6 +371,7 @@ api.post("/import", file, async (req, res) => {
   );
 });
 notifications(api, db);
+cropReports(api, db);
 resources(api, db);
 api.use((err, req, res, next) => {
   const conflict =

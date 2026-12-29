@@ -1,0 +1,12 @@
+.saathi{position:fixed;z-index:1100;inset-inline-end:1rem;bottom:1rem;max-width:calc(100vw - 2rem)}
+.saathi-panel{width:min(420px,calc(100vw - 2rem));max-height:min(78vh,760px);overflow:auto;background:#f7faf6;border:1px solid #b7cdbb;border-radius:1rem;box-shadow:0 14px 50px #102b2090;padding:1rem;color:#172b23}
+.saathi-heading{padding:0;display:flex;align-items:center;justify-content:space-between}
+.saathi-panel p{font-size:.88rem}.saathi-panel label{font-size:.82rem}.saathi-panel form{padding:.5rem 0;gap:.4rem}.saathi-panel form label{flex-basis:100%}
+.saathi-conversation{max-height:180px;overflow:auto;display:grid;gap:.5rem;margin:.75rem 0}
+.saathi-bubble{border-radius:.75rem;background:#e2eee3;padding:.6rem;white-space:pre-wrap;font-size:.85rem;overflow-wrap:anywhere}
+.saathi-bubble.user{background:#cce8b6;margin-inline-start:1.5rem}.saathi-bubble button{padding:.2rem;vertical-align:middle}
+.saathi-draft{border-top:1px solid #a7bcae}.saathi-draft h3{width:100%}
+:root[data-theme="dark"] .saathi-panel{background:#1c3027;color:#eef8ef;border-color:#668471}
+:root[data-theme="dark"] .saathi-bubble{background:#304c3b;color:#eef8ef}
+:root[data-theme="dark"] .saathi-bubble.user{background:#436347}
+@media(max-width:480px){.saathi-panel{max-height:72vh}}

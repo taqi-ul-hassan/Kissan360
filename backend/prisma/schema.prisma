@@ -33,6 +33,7 @@ model User {
   audits     Audit[]
   notifications Notification[]
   favorites Favorite[]
+  cropReports CropReport[]
 }
 
 model Session {
@@ -63,6 +64,7 @@ model Farm {
   bookings  Booking[]
   plans     Plan[]
   weathers  Weather?
+  cropReports CropReport[]
 
   @@index([userId])
 }
@@ -219,6 +221,7 @@ model Upload {
   size      Int
   userId    String
   user      User     @relation(fields: [userId], references: [id])
+  cropReports CropReport[]
 
   @@index([userId])
 }
@@ -279,4 +282,26 @@ model Favorite {
 
   @@unique([userId, machineId])
   @@index([machineId])
+}
+
+model CropReport {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  farmId      String
+  farm        Farm     @relation(fields: [farmId], references: [id])
+  crop        String
+  description String
+  videoId     String
+  video       Upload   @relation(fields: [videoId], references: [id])
+  status      String   @default("pending")
+  response    String?
+  reviewedAt  DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([farmId])
+  @@index([videoId])
 }

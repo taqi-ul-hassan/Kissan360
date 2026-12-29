@@ -34,6 +34,7 @@ import {
   Menu,
 } from "lucide-react";
 import i18n from "i18next";
+import Presentation from "./src/components/Presentation.jsx";
 import { urdu } from "./urdu.js";
 import "@fontsource-variable/manrope";
 import "@fontsource/noto-naskh-arabic";
@@ -45,6 +46,9 @@ import Chart from "./src/components/Chart.jsx";
 const MapView = lazy(() => import("./src/components/MapView.jsx"));
 const Plan = lazy(() => import("./src/components/Plan.jsx"));
 import PersonalNotifications from "./src/components/PersonalNotifications.jsx";
+import Saathi from "./src/components/Saathi.jsx";
+import CropVideoDoctor from "./src/components/CropVideoDoctor.jsx";
+import VideoLibrary from "./src/components/VideoLibrary.jsx";
 const labels = {
   dashboard: "Dashboard",
   farms: "My farms",
@@ -58,6 +62,8 @@ const labels = {
   notices: "Notifications",
   profile: "Profile",
   admin: "Administration",
+  "crop-doctor": "Crop video reports",
+  learning: "Learning center",
 };
 const icons = [
   LayoutDashboard,
@@ -72,6 +78,8 @@ const icons = [
   Bell,
   User,
   Shield,
+  Sprout,
+  Sprout,
 ];
 const ur = [
   "ڈیش بورڈ",
@@ -86,6 +94,8 @@ const ur = [
   "اطلاعات",
   "پروفائل",
   "انتظامیہ",
+  "فصل کی ویڈیو رپورٹس",
+  "تعلیمی مرکز",
 ];
 i18n.init({
   lng: localStorage.language || "en",
@@ -267,6 +277,13 @@ function Form({ spec, initial = {}, action, button = "Save", rate }) {
               data.photo = (await api("upload", f)).url;
             } else delete data.photo;
           }
+          if (data.video) {
+            if (data.video.length) {
+              const f = new FormData();
+              f.append("file", data.video[0]);
+              data.video = (await api("video-upload", f)).url;
+            } else delete data.video;
+          }
           await action(
             Object.fromEntries(
               Object.entries(data).filter(
@@ -292,7 +309,7 @@ function Form({ spec, initial = {}, action, button = "Save", rate }) {
           const props = {
             required: !item.includes("?"),
             defaultValue:
-              name === "photo"
+              name === "photo" || name === "video"
                 ? undefined
                 : (initial[name] ?? (type === "date" ? today : def)),
             ...register(name, { valueAsNumber: type === "number" }),
@@ -318,7 +335,7 @@ function Form({ spec, initial = {}, action, button = "Save", rate }) {
                     type === "number" && name !== "temperature" ? 0 : undefined
                   }
                   accept={
-                    type === "file"
+                    name === "video" ? "video/mp4,video/webm" : type === "file"
                       ? spec.includes("amount:")
                         ? "image/png,image/jpeg,image/webp,application/pdf"
                         : "image/png,image/jpeg,image/webp"
@@ -367,7 +384,7 @@ const forms = {
   ],
   machines: [
     "List machinery",
-    "name district rate:number unit:hour|day|acre description? photo?:file",
+    "name district rate:number unit:hour|day|acre description? photo?:file video?:file",
   ],
   prices: ["Add price", "market crop price:number date:date source"],
   notices: ["Announcement", "text"],
@@ -466,6 +483,7 @@ function App() {
       bookings: [],
       notices: [],
       notifications: [],
+      cropReports: [],
       favorites: [],
       complaints: [],
       reviews: [],
@@ -539,6 +557,7 @@ function App() {
             <Menu />
           </button>
           <nav>
+            <NavLink to="/presentation">{lang === "ur" ? "تعارف دوبارہ دیکھیں" : "Replay introduction"}</NavLink>
             {links.map((k) => {
               const Icon = icons[Object.keys(labels).indexOf(k)] || User;
               return (
@@ -747,6 +766,7 @@ function App() {
             )}
           </motion.section>
           <Footer />
+          {u && <Saathi state={s} save={save} api={api} language={lang} />}
         </main>
       </div>
     </ctx.Provider>
@@ -902,6 +922,8 @@ function Workspace({ page }) {
       </>
     );
   if (page === "weather") return <Weather />;
+  if (page === "crop-doctor") return <CropVideoDoctor state={s} save={save} run={run} t={t} />;
+  if (page === "learning") return <VideoLibrary language={i18n.language} />;
   if (page === "profile")
     return (
       <article>
@@ -1243,6 +1265,7 @@ function Workspace({ page }) {
                 )}
                 {page === "machines" && (
                   <>
+                    {x.video && <video controls preload="metadata" src={x.video} style={{width:"100%",maxWidth:560}} />}
                     {u && !own && <button aria-pressed={(s.favorites || []).includes(x.id)} onClick={() => run(() => save("favorites/" + x.id, {}, (s.favorites || []).includes(x.id) ? "DELETE" : "POST"))}>{t((s.favorites || []).includes(x.id) ? "Remove favorite" : "Save favorite")}</button>}
                     {admin && (
                       <button
@@ -1346,8 +1369,14 @@ function Workspace({ page }) {
     </>
   );
 }
+function ApplicationRouter() {
+  const location = useLocation();
+  const firstVisit = import.meta.env.VITE_INTRO_FIRST_VISIT === "true" && !localStorage.getItem("kissan360.introSeen") && location.pathname === "/";
+  if (location.pathname === "/presentation" || firstVisit) return <Presentation />;
+  return <App />;
+}
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
-    <App />
+    <ApplicationRouter />
   </BrowserRouter>,
 );

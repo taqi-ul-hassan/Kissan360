@@ -4,6 +4,10 @@ A CSC336 semester project for planning crops, keeping farm accounts and arrangin
 
 [Walkthrough](docs/MANUAL.md) · [API](docs/API.md) · [Report and diagrams](docs/REPORT.md) · [Lecture map](docs/CSC336.md) · [Viva](docs/VIVA.md) · [Presentation](docs/presentation.html) · [Progress and limits](PROJECT_STATUS.md)
 
+The application includes a [presentation mode](http://127.0.0.1:5173/presentation) and a proposed [cinematic production package](docs/CINEMATIC_PRODUCTION.md). Place an authorized MP4 at `frontend/public/media/kissan360-intro.mp4` or configure `VITE_INTRO_VIDEO_URL` at build time. The film, presenter portrait and recorded voice were not supplied. First-visit presentation is optional through `VITE_INTRO_FIRST_VISIT=true`. Subtitles are proposed and must be retimed to the final film.
+
+Saathi supports typed input and browser speech features when available. It can use saved farm, price and plan information and prepare a Khata draft. Confirm all fields before saving. Crop video reports go to an administrator for review. They are not automated diagnoses. The [learning center](docs/video-library.md) starts with no media until licensed material is added. [Consultation design](docs/consultations.md) is documentation for future work and does not provide calls.
+
 ## Explore the demo
 
 1. Sign in as farmer1@example.test. Open My farms, check the selected district and inspect the weather.

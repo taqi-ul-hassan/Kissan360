@@ -50,6 +50,7 @@ const schemas = {
       date,
       crop: str.optional(),
       buyer: str.optional(),
+      description: str.optional(),
       payment: str.optional(),
       quantity: opt,
       price: opt,
@@ -80,6 +81,7 @@ const schemas = {
       unit: str,
       description: str.optional(),
       photo,
+      video: str.regex(/^\/api\/files\/[\w-]+$/).optional(),
       active: z.boolean().default(true),
     }),
     ["name", "district", "rate", "unit", "active"],
@@ -207,6 +209,16 @@ export function resources(api, db) {
             where: {
               id: b.photo.split("/").pop(),
               userId: old?.userId || userId,
+            },
+          }),
+        );
+      if (b.video)
+        check(
+          await db.upload.findFirst({
+            where: {
+              id: b.video.split("/").pop(),
+              userId: old?.userId || userId,
+              mime: { in: ["video/mp4", "video/webm"] },
             },
           }),
         );
