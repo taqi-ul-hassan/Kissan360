@@ -1,6 +1,6 @@
 # REST API and integration checks
 
-[OpenAPI 3.0.3](openapi.json) describes 42 operations in the Express application. Import the JSON into a local API client. Choose the development server at `http://127.0.0.1:4000/api` or use the frontend's same-origin `/api` proxy. The client must retain cookies. Use a single host throughout the flow. The model service supplies its own schema at `http://127.0.0.1:8000/openapi.json` when running locally.
+[OpenAPI 3.0.3](openapi.json) describes the Express application. Import the JSON into a local API client. Choose the development server at `http://127.0.0.1:4000/api` or use the frontend's same-origin `/api` proxy. The client must retain cookies. Use a single host throughout the flow. The model service supplies its own schema at `http://127.0.0.1:8000/openapi.json` when running locally.
 
 ## Request lifecycle
 
@@ -9,6 +9,8 @@ Express checks request size, rate and origin before processing changes. Use JSON
 The login and registration routes issue an HTTP-only `sid` cookie with a seven-day lifetime. The database holds its digest. A password reset uses a separate 15-minute token and revokes existing sessions on success. Authentication endpoints have a limit of 30 requests per 15 minutes. The general router has a limit of 300 per minute.
 
 `GET /state` returns one snapshot. Signed-out clients receive public prices, notices, reviews and available machinery. Signed-in users also receive private records and booking requests relevant to them. Administrators receive user data, the latest 100 audit rows and an aggregate plan count. Prices are limited to the latest 1,000. As account volume grows, replace this shared read with paginated projections per screen.
+
+Signed-in snapshots include personal notifications and machinery favorite IDs. Booking events create notifications transactionally. A state refresh creates a deduplicated reminder for unfinished tasks due within two days or overdue, using Pakistan calendar dates. Reminders appear when the user returns to the app, so they are not a background delivery service. Favorites and read states are scoped to the current account.
 
 ## Example session
 

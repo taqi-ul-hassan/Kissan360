@@ -3,7 +3,8 @@ import React, {
   useContext,
   useEffect,
   useState,
-  useRef,
+  lazy,
+  Suspense,
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -32,24 +33,18 @@ import {
   ArrowRight,
   Menu,
 } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
 import i18n from "i18next";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { urdu } from "./urdu.js";
 import "@fontsource-variable/manrope";
 import "@fontsource/noto-naskh-arabic";
 import { Footer, Info, information } from "./info.jsx";
 import fields from "./fields.svg";
 import "./style.css";
+import ThemeToggle from "./src/components/ThemeToggle.jsx";
+import Chart from "./src/components/Chart.jsx";
+const MapView = lazy(() => import("./src/components/MapView.jsx"));
+const Plan = lazy(() => import("./src/components/Plan.jsx"));
+import PersonalNotifications from "./src/components/PersonalNotifications.jsx";
 const labels = {
   dashboard: "Dashboard",
   farms: "My farms",
@@ -226,6 +221,7 @@ i18n.addResourceBundle(
   true,
   true,
 );
+i18n.addResourceBundle("ur", "translation", urdu, true, true);
 const t = (k) => i18n.t(k),
   money = (n) =>
     "Rs " + Number(n).toLocaleString("en-PK", { maximumFractionDigits: 2 }),
@@ -340,19 +336,6 @@ function Form({ spec, initial = {}, action, button = "Save", rate }) {
     </form>
   );
 }
-function MapView({ farm }) {
-  const ref = useRef();
-  useEffect(() => {
-    const p = [+farm.lat, +farm.lng];
-    const m = L.map(ref.current).setView(p, 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap contributors",
-    }).addTo(m);
-    L.circleMarker(p).addTo(m);
-    return () => m.remove();
-  }, [farm.lat, farm.lng]);
-  return <div style={{ height: 230 }} ref={ref} />;
-}
 function Stats({ items }) {
   return (
     <div className="tiles">
@@ -363,188 +346,6 @@ function Stats({ items }) {
         </article>
       ))}
     </div>
-  );
-}
-function Chart({ data, x, y }) {
-  return (
-    <ResponsiveContainer width="100%" height={210}>
-      <BarChart data={data}>
-        <XAxis dataKey={x} fontSize={11} />
-        <Tooltip />
-        <Bar
-          isAnimationActive={false}
-          dataKey={y}
-          fill="#31815d"
-          radius={[6, 6, 0, 0]}
-        />
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}
-function Plan({ row }) {
-  const [idx, set] = useState(0),
-    [values, edit] = useState({});
-  const a = row.results || [],
-    r = a[idx];
-  if (!r) return null;
-  const acres = Number(
-    row.acres || r.revenue / (r.price * r.kgPerAcre) || row.farm?.acres || 1,
-  );
-  const profit =
-    (values.price ?? r.price) * (values.kgPerAcre ?? r.kgPerAcre) * acres -
-    (values.cost ?? r.cost);
-  return (
-    <article>
-      <h2>
-        {row.season} · {money(row.budget)}
-      </h2>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              {[
-                "Crop",
-                "Score",
-                "kg/ac",
-                "Rs/kg",
-                "Cost",
-                "Revenue",
-                "Profit",
-                "Risk",
-                "Allocated ac",
-                "Method",
-              ].map((k) => (
-                <th key={k}>{t(k)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {a.map((x, i) => (
-              <tr key={x.crop}>
-                <td>
-                  <button
-                    onClick={() => {
-                      set(i);
-                      edit({});
-                    }}
-                  >
-                    {x.crop}
-                  </button>
-                </td>
-                {[
-                  "score",
-                  "kgPerAcre",
-                  "price",
-                  "cost",
-                  "revenue",
-                  "profit",
-                  "risk",
-                  "allocated",
-                  "method",
-                ].map((k) => (
-                  <td key={k}>
-                    {typeof x[k] === "number" ? Number(x[k].toFixed(2)) : x[k]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="tiles">
-        <div>
-          <h3>
-            {r.crop} · {t("What if?")}
-          </h3>
-          <p>{r.reason}</p>
-          {(r.classificationMethod || r.yieldMethod) && <div className="prediction-methods"><p><strong>Crop classification</strong> · {r.classificationMethod || "Not recorded"}</p><p><strong>Yield estimate</strong> · {r.yieldMethod || "Not recorded"}</p></div>}
-          {(r.quote || r.priceSource || r.priceDate) && <p>Price source · {r.quote?.source || r.priceSource || "Not recorded"} {(r.quote?.date || r.priceDate) && `· ${String(r.quote?.date || r.priceDate).slice(0,10)}`} {r.quote?.market && `· ${r.quote.market}`}</p>}
-          {r.beyondData && <p className="prediction-warning">The prediction year is beyond the training period.</p>}
-          {Array.isArray(r.warnings) && r.warnings.map((warning, i) => <p className="prediction-warning" key={i}>{warning}</p>)}
-          <details>
-            <summary>Suitability factors</summary>
-            <p>Rule points before weighting. These are not probabilities.</p>
-            {Object.entries(r.factors || {}).map(([key, v]) => (
-              <p key={key}>
-                {cap(key)} · {Math.round(v * 100)}/100{" "}
-                {row.weights && " × weight " + row.weights[key]}
-              </p>
-            ))}
-            <p>
-              Where supported, the classifier contributes 20% of the score.
-              Estimates are experimental.
-            </p>
-          </details>
-          <p>
-            Break-even {money(r.breakEvenPrice)}/kg · ROI {r.roi?.toFixed(1)}% ·
-            Production {Math.round(r.production)} kg
-          </p>
-          <p>
-            Price ±10% · {money(r.pessimistic)} to {money(r.optimistic)} profit
-          </p>
-          {["price", "kgPerAcre", "cost"].map((k) => (
-            <label key={k}>
-              {cap(k)}
-              <input
-                type="number"
-                min="0"
-                value={values[k] ?? r[k]}
-                onChange={(e) => edit({ ...values, [k]: +e.target.value })}
-              />
-            </label>
-          ))}
-          <h3>Profit · {money(profit)}</h3>
-        </div>
-        <div>
-          <h3>{t("Land allocation")}</h3>
-          <p>
-            {(acres - sum(a, (x) => x.allocated)).toFixed(2)} ac unallocated ·{" "}
-            {money(sum(a, (x) => x.investment + x.allocationProfit))} revenue
-          </p>
-          {a
-            .filter((x) => x.allocated > 0)
-            .map((x) => (
-              <p key={x.crop}>
-                {x.crop} · {((100 * x.allocated) / acres).toFixed(1)}% ·{" "}
-                {money(x.investment)} cost · {money(x.allocationProfit)} profit
-              </p>
-            ))}
-          <PieChart width={245} height={195}>
-            <Pie
-              isAnimationActive={false}
-              data={a}
-              dataKey="allocated"
-              nameKey="crop"
-              innerRadius={42}
-              outerRadius={80}
-            >
-              {a.map((x, i) => (
-                <Cell
-                  key={i}
-                  fill={
-                    ["#1b6547", "#eba440", "#83bf72", "#c67549", "#609fa3"][i]
-                  }
-                />
-              ))}
-            </Pie>
-            <Tooltip />
-          </PieChart>
-          <p>
-            Investment {money(sum(a, (x) => x.investment))} · Profit{" "}
-            {money(sum(a, (x) => x.allocationProfit))}
-          </p>
-          <small>Score components · {r.crop}</small>
-          <Chart
-            data={Object.entries(r.factors || {}).map(([name, v]) => ({
-              name,
-              points: Math.round(100 * v),
-            }))}
-            x="name"
-            y="points"
-          />
-        </div>
-      </div>
-    </article>
   );
 }
 const forms = {
@@ -607,9 +408,9 @@ function Weather() {
         ))}
       </select>
       {!id
-        ? "Add a farm first"
+        ? t("Add a farm first")
         : !w
-          ? "Loading…"
+          ? t("Loading…")
           : w.error || (
               <>
                 <h2>
@@ -664,6 +465,8 @@ function App() {
       plans: [],
       bookings: [],
       notices: [],
+      notifications: [],
+      favorites: [],
       complaints: [],
       reviews: [],
       users: [],
@@ -746,6 +549,7 @@ function App() {
               );
             })}
             {language}
+            <ThemeToggle language={lang} />
             {u ? (
               <button
                 className="plain"
@@ -805,19 +609,104 @@ function App() {
                   </div>
                   <img src={fields} alt="Punjab farmland" />
                 </div>
-                <section className="landing-intro"><div><small>ONE PLACE FOR YOUR FARM</small><h2>More clarity, from field to market.</h2></div><p>Bring your planning, records and equipment decisions together in a workspace designed for everyday farming.</p></section>
+                <section className="landing-intro">
+                  <div>
+                    <small>{t("ONE PLACE FOR YOUR FARM")}</small>
+                    <h2>{t("More clarity, from field to market.")}</h2>
+                  </div>
+                  <p>
+                    {t("Bring your planning, records and equipment decisions together in a workspace designed for everyday farming.")}
+                  </p>
+                </section>
                 <div className="tiles feature-grid">
                   {["plans", "transactions", "machines"].map((k, i) => (
                     <Link key={k} to={i === 2 ? "/machines" : "/login"}>
                       <article>
                         <small>0{i + 1}</small>
-                        <h2>{t(labels[k])}</h2><p>{["Compare crop options and explore the costs behind your plan.", "Keep income, expenses and receipts together by farm.", "Find local equipment and manage booking requests."][i]}</p><span className="feature-link">Explore feature ↗</span>
+                        <h2>{t(labels[k])}</h2>
+                        <p>
+                          {t(
+                            [
+                              "Compare crop options and explore the costs behind your plan.",
+                              "Keep income, expenses and receipts together by farm.",
+                              "Find local equipment and manage booking requests.",
+                            ][i]
+                          )}
+                        </p>
+                        <span className="feature-link">{t("Explore feature")} ↗</span>
                       </article>
                     </Link>
                   ))}
                 </div>
-                <section className="how-section"><div><small>HOW IT WORKS</small><h2>One season, better organized.</h2><p>Start with the information you have and build a clearer picture as your season progresses.</p><Link className="cta" to="/register">Create your account <ArrowRight size={18}/></Link></div><ol><li><b>01</b><span><strong>Add your farm</strong><br/>Record its location, acreage and soil conditions.</span></li><li><b>02</b><span><strong>Explore your options</strong><br/>Compare indicative crops, costs and risks.</span></li><li><b>03</b><span><strong>Track your season</strong><br/>Keep your activities and farm finances in view.</span></li></ol></section>
-                <section className="faq-section"><small>GOOD TO KNOW</small><h2>Frequently asked questions</h2><details><summary>What information do I need to get started?</summary><p>You can create a farm using its location, area and basic soil details. More measurements can be added when available.</p></details><details><summary>Are the prices and crop estimates live?</summary><p>Each market quote shows its source and date. Crop projections are experimental estimates and should be checked against local advice and current prices.</p></details><details><summary>Can I manage more than one farm?</summary><p>Yes. You can add multiple farms and keep your activities and financial records associated with each one.</p></details></section>
+                <section className="how-section">
+                  <div>
+                    <small>{t("HOW IT WORKS")}</small>
+                    <h2>{t("One season, better organized.")}</h2>
+                    <p>
+                      {t("Start with the information you have and build a clearer picture as your season progresses.")}
+                    </p>
+                    <Link className="cta" to="/register">
+                      {t("Create your account")} <ArrowRight size={18} />
+                    </Link>
+                  </div>
+                  <ol>
+                    <li>
+                      <b>01</b>
+                      <span>
+                        <strong>{t("Add your farm")}</strong>
+                        <br />
+                        {t("Record its location, acreage and soil conditions.")}
+                      </span>
+                    </li>
+                    <li>
+                      <b>02</b>
+                      <span>
+                        <strong>{t("Explore your options")}</strong>
+                        <br />
+                        {t("Compare indicative crops, costs and risks.")}
+                      </span>
+                    </li>
+                    <li>
+                      <b>03</b>
+                      <span>
+                        <strong>{t("Track your season")}</strong>
+                        <br />
+                        {t("Keep your activities and farm finances in view.")}
+                      </span>
+                    </li>
+                  </ol>
+                </section>
+                <section className="faq-section">
+                  <small>{t("GOOD TO KNOW")}</small>
+                  <h2>{t("Frequently asked questions")}</h2>
+                  <details>
+                    <summary>
+                      {t("What information do I need to get started?")}
+                    </summary>
+                    <p>
+                      You can create a farm using its location, area and basic
+                      soil details. More measurements can be added when
+                      available.
+                    </p>
+                  </details>
+                  <details>
+                    <summary>
+                      {t("Are the prices and crop estimates live?")}
+                    </summary>
+                    <p>
+                      Each market quote shows its source and date. Crop
+                      projections are experimental estimates and should be
+                      checked against local advice and current prices.
+                    </p>
+                  </details>
+                  <details>
+                    <summary>{t("Can I manage more than one farm?")}</summary>
+                    <p>
+                      Yes. You can add multiple farms and keep your activities
+                      and financial records associated with each one.
+                    </p>
+                  </details>
+                </section>
               </>
             ) : !u && (auth || !["prices", "machines"].includes(page)) ? (
               <article className="auth">
@@ -870,6 +759,7 @@ function Workspace({ page }) {
     [freight, setCost] = useState(0),
     [charges, setCharges] = useState({}),
     [commodity, selectCommodity] = useState(""),
+    [favoritesOnly, setFavoritesOnly] = useState(false),
     [model, show] = useState();
   const [date, day] = useState(today),
     [period, scope] = useState("all"),
@@ -883,6 +773,7 @@ function Workspace({ page }) {
   const [limit, more] = useState(20);
   const rows = (s[page] || [])
     .filter((x) => page !== "prices" || !commodity || x.crop === commodity)
+    .filter((x) => page !== "machines" || !favoritesOnly || (s.favorites || []).includes(x.id))
     .filter((x) => (!farm || x.farmId === farm) && inPeriod(x))
     .filter((x) => JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));
   if (page === "tasks") rows.sort((a, b) => a.date.localeCompare(b.date));
@@ -923,7 +814,12 @@ function Workspace({ page }) {
             <small>{u.role}</small>
             <h2>
               {i18n.language === "ur" ? "خوش آمدید" : "Welcome back"}, {u.name}
-            </h2><p>{s.farms.length ? `${s.farms[0].district} · ${s.farms.length} ${s.farms.length === 1 ? "farm" : "farms"} in your workspace` : "Add your first farm to start planning your season."}</p>
+            </h2>
+            <p>
+              {s.farms.length
+                ? `${s.farms[0].district} · ${s.farms.length} ${s.farms.length === 1 ? "farm" : "farms"} in your workspace`
+                : "Add your first farm to start planning your season."}
+            </p>
             <Link to={s.farms.length ? "/plans" : "/farms"} className="cta">
               {t("Start planning")} <ArrowRight />
             </Link>
@@ -960,10 +856,22 @@ function Workspace({ page }) {
             }}
           />
         )}
-        <div className="dashboard-quick"><div><small>QUICK ACTIONS</small><h2>What would you like to do?</h2></div><div className="quick-links"><Link to="/farms">+ Add farm</Link><Link to="/transactions">+ Record transaction</Link><Link to="/tasks">+ Add activity</Link><Link to="/weather">View weather ↗</Link></div></div>
+        <div className="dashboard-quick">
+          <div>
+            <small>{t("QUICK ACTIONS")}</small>
+            <h2>{t("What would you like to do?")}</h2>
+          </div>
+          <div className="quick-links">
+            <Link to="/farms">+ Add farm</Link>
+            <Link to="/transactions">+ Record transaction</Link>
+            <Link to="/tasks">+ Add activity</Link>
+            <Link to="/weather">View weather ↗</Link>
+          </div>
+        </div>
         <div className="tiles dashboard-insights">
           <article>
-            <small>YOUR SCHEDULE</small><h2>{t("Calendar")}</h2>
+            <small>{t("YOUR SCHEDULE")}</small>
+            <h2>{t("Calendar")}</h2>
             {s.tasks
               .filter((x) => !x.done)
               .sort((a, b) => a.date.localeCompare(b.date))
@@ -973,11 +881,14 @@ function Workspace({ page }) {
                   {x.date.slice(0, 10)} · {x.title}
                 </p>
               ))}
-            {!s.tasks.some(x=>!x.done) && <p>No upcoming activities. Add a task to plan ahead.</p>}
+            {!s.tasks.some((x) => !x.done) && (
+              <p>{t("No upcoming activities. Add a task to plan ahead.")}</p>
+            )}
             <Link to="/tasks">{t("New task")} ↗</Link>
           </article>
           <article>
-            <small>YOUR FINANCES</small><h2>{t("Digital Khata")}</h2>
+            <small>{t("YOUR FINANCES")}</small>
+            <h2>{t("Digital Khata")}</h2>
             <Chart
               data={[
                 { name: t("Income"), value: income },
@@ -1012,12 +923,12 @@ function Workspace({ page }) {
       <>
         {s.audits?.length > 0 && (
           <details>
-            <summary>Audit trail</summary>
+            <summary>{t("Audit trail")}</summary>
             <pre>{JSON.stringify(s.audits, null, 2)}</pre>
           </details>
         )}
         <article>
-          <h2>Scoring weights</h2>
+          <h2>{t("Scoring weights")}</h2>
           <Form
             spec={Object.keys(s.weights)
               .map((k) => k + ":number")
@@ -1028,12 +939,12 @@ function Workspace({ page }) {
           <button
             onClick={() => run(async () => show(await api("models/info")))}
           >
-            Model details
+            {t("Model details")}
           </button>
           {model && <pre>{JSON.stringify(model, null, 2)}</pre>}
         </article>
         <article>
-          Import market prices (CSV)
+          {t("Import market prices (CSV)")}
           <input
             type="file"
             accept=".csv"
@@ -1053,14 +964,14 @@ function Workspace({ page }) {
               <button
                 onClick={() => patch("users", x.id, { active: !x.active })}
               >
-                {x.active ? "Suspend" : "Activate"}
+                {t(x.active ? "Suspend" : "Activate")}
               </button>
             )}{" "}
             {x.role === "owner" && (
               <button
                 onClick={() => patch("users", x.id, { verified: !x.verified })}
               >
-                {x.verified ? "Unverify" : "Verify"}
+                {t(x.verified ? "Unverify" : "Verify")}
               </button>
             )}
           </article>
@@ -1071,13 +982,13 @@ function Workspace({ page }) {
             <button
               onClick={() => patch("complaints", x.id, { status: "closed" })}
             >
-              Close
+              {t("Close")}
             </button>
           </article>
         ))}
       </>
     );
-  if (!labels[page] || page === "admin") return <Link to="/">Home</Link>;
+  if (!labels[page] || page === "admin") return <Link to="/">{t("Home")}</Link>;
   const spec = forms[page],
     canAdd =
       u &&
@@ -1086,6 +997,7 @@ function Workspace({ page }) {
       (page !== "machines" || u.role === "owner");
   return (
     <>
+      {page === "notices" && u && <PersonalNotifications items={s.notifications} save={save} run={run} t={t} />}
       {canAdd && (
         <details>
           <summary>{t(spec[0])} ＋</summary>
@@ -1093,6 +1005,7 @@ function Workspace({ page }) {
         </details>
       )}
       <div className="line">
+        {page === "machines" && u && <button aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>{t("Favorites only")}</button>}
         <input
           type="search"
           placeholder={t("Search")}
@@ -1178,7 +1091,7 @@ function Workspace({ page }) {
               value={commodity}
               onChange={(e) => selectCommodity(e.target.value)}
             >
-              <option value="">All commodities</option>
+              <option value="">{t("All commodities")}</option>
               {Array.from(new Set(s.prices.map((x) => x.crop)))
                 .sort()
                 .map((x) => (
@@ -1194,7 +1107,7 @@ function Workspace({ page }) {
             />
           </label>
           <label>
-            Transport (Rs)
+            {t("Transport (Rs)")}
             <input
               type="number"
               min="0"
@@ -1207,14 +1120,14 @@ function Workspace({ page }) {
       )}
       {page === "tasks" && (
         <article>
-          <h3>Irrigation</h3>
+          <h3>{t("Irrigation")}</h3>
           {["Last completed", "Next scheduled"].map((label, i) => {
             const a = rows.filter(
               (x) => x.kind === "irrigation" && x.done === !i,
             );
             return (
               <p key={label}>
-                {label} · {a.at(i ? 0 : -1)?.date || "—"}
+                {t(label)} · {a.at(i ? 0 : -1)?.date || "—"}
               </p>
             );
           })}
@@ -1225,11 +1138,11 @@ function Workspace({ page }) {
         rows.length > 0 &&
         new Set(rows.map((x) => x.crop)).size === 1 && (
           <article>
-            <h3>Best listed net return</h3>
+            <h3>{t("Best listed net return")}</h3>
             {best.market} · {money(net(best))} · Latest matching quote per
             market. Check date and source before selling.
             <details>
-              <summary>Adjust transport by market</summary>
+              <summary>{t("Adjust transport by market")}</summary>
               {latest.map((x) => (
                 <label key={x.id}>
                   {x.market} · {x.date}
@@ -1265,9 +1178,9 @@ function Workspace({ page }) {
         return (
           <div key={x.id}>
             {page === "plans" ? (
-              <Plan
+              <Suspense fallback={<p>Loading analysis…</p>}><Plan
                 row={{ ...x, farm: s.farms.find((f) => f.id === x.farmId) }}
-              />
+              /></Suspense>
             ) : (
               <article>
                 {x.photo && page === "transactions" ? (
@@ -1322,7 +1235,7 @@ function Workspace({ page }) {
                     {money(x.price * 40)}/maund · Net {money(net(x))}
                   </h3>
                 )}
-                {page === "farms" && x.lat && x.lng && <MapView farm={x} />}
+                {page === "farms" && x.lat && x.lng && <Suspense fallback={<p>Loading map…</p>}><MapView farm={x} /></Suspense>}
                 {page === "tasks" && (
                   <button onClick={() => patch(page, x.id, { done: !x.done })}>
                     {t(x.done ? "Reopen" : "Complete")}
@@ -1330,6 +1243,7 @@ function Workspace({ page }) {
                 )}
                 {page === "machines" && (
                   <>
+                    {u && !own && <button aria-pressed={(s.favorites || []).includes(x.id)} onClick={() => run(() => save("favorites/" + x.id, {}, (s.favorites || []).includes(x.id) ? "DELETE" : "POST"))}>{t((s.favorites || []).includes(x.id) ? "Remove favorite" : "Save favorite")}</button>}
                     {admin && (
                       <button
                         onClick={() =>
@@ -1347,7 +1261,7 @@ function Workspace({ page }) {
                         </p>
                       ))}
                     {!u ? (
-                      <Link to="/login">Login to book</Link>
+                      <Link to="/login">{t("Login to book")}</Link>
                     ) : (
                       !own && (
                         <details>

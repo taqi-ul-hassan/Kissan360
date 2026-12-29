@@ -68,7 +68,7 @@ For ML, create a virtual environment with `python -m venv ml-service/.venv`, act
 
 ## Verification
 
-With the local demo running and trained, run `node --test tests/api.mjs` from root, `npm run lint` in backend, `npm test` in frontend with Chrome installed and `python -m unittest` in the activated ml-service environment. Use only a disposable demo database. Integration tests create temporary records, use administrator actions and retain audit events. The browser tests default to Chrome. Set BROWSER_CHANNEL or APP_URL to customize. The backend build regenerates Prisma, so stop the API before running it on Windows.
+With the local demo running and trained, run `node --test tests/api.mjs tests/notifications.mjs` from root, `npm run lint` in backend, `npm test` in frontend with Chrome installed and `python -m unittest` in the activated ml-service environment. Use only a disposable demo database. Integration tests create temporary records, use administrator actions and retain audit events. The browser tests default to Chrome. Set BROWSER_CHANNEL or APP_URL to customize. The backend build regenerates Prisma, so stop the API before running it on Windows.
 
 ## Architecture and operations
 

@@ -1,0 +1,113 @@
+/* Dark mode colors are explicitly set for both surfaces and controls. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --forest: #d2efc0;
+  --green: #70cb97;
+  --lime: #b8e66a;
+  --ink: #e7f2e9;
+  --line: #39574a;
+  background: #101e19;
+  color: var(--ink);
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .shell {
+  background: #101e19;
+  color: #e7f2e9;
+}
+:root[data-theme="dark"] .shell header,
+:root[data-theme="dark"] article,
+:root[data-theme="dark"] details,
+:root[data-theme="dark"] .faq-section summary,
+:root[data-theme="dark"] .quick-links a {
+  background: #1c3027;
+  border-color: #39574a;
+  color: #e7f2e9;
+}
+:root[data-theme="dark"] p,
+:root[data-theme="dark"] small,
+:root[data-theme="dark"] footer,
+:root[data-theme="dark"] .shell nav a,
+:root[data-theme="dark"] .how-section li {
+  color: #bfd0c4;
+}
+:root[data-theme="dark"] .logo,
+:root[data-theme="dark"] .how-section li strong {
+  color: #e7f2e9;
+}
+:root[data-theme="dark"] .logo svg {
+  background: #2a503a;
+  color: #d2f19d;
+}
+:root[data-theme="dark"] .how-section {
+  background: #20372b;
+}
+:root[data-theme="dark"] .how-section li,
+:root[data-theme="dark"] td,
+:root[data-theme="dark"] th {
+  border-color: #39574a;
+}
+:root[data-theme="dark"] .plain,
+:root[data-theme="dark"] summary {
+  color: #d8eedc;
+  background: #2c4b39;
+}
+:root[data-theme="dark"] nav a,
+:root[data-theme="dark"] .theme-toggle {
+  color: #e7f2e9;
+}
+:root[data-theme="dark"] .plain:hover,
+:root[data-theme="dark"] summary:hover,
+:root[data-theme="dark"] .shell nav a.active,
+:root[data-theme="dark"] nav a:hover,
+:root[data-theme="dark"] .quick-links a:hover {
+  color: #effbed;
+  background: #3a6048;
+}
+:root[data-theme="dark"] button:not(.plain):not(.remove),
+:root[data-theme="dark"] .cta {
+  background: #297b50;
+  color: #fff;
+}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background: #12241c;
+  color: #f3faf4;
+  border-color: #789382;
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: #b5c8ba;
+}
+:root[data-theme="dark"] .hero {
+  background: #123d2b;
+  color: white;
+}
+:root[data-theme="dark"] .hero p {
+  color: #eef7ef;
+}
+:root[data-theme="dark"] .hero .cta {
+  background: #bcef91;
+  color: #123d2b;
+}
+:root[data-theme="dark"] .recharts-text {
+  fill: #d5e7d9;
+}
+:root[data-theme="dark"] .recharts-default-tooltip {
+  background: #1c3027 !important;
+  border-color: #789382 !important;
+}
+:root[data-theme="dark"] .remove {
+  color: #ffb6a4;
+}
+:root[data-theme="dark"] :focus-visible {
+  outline-color: #f6d47e;
+}
+@media print {
+  :root[data-theme="dark"], :root[data-theme="dark"] body,
+  :root[data-theme="dark"] .shell, :root[data-theme="dark"] article {
+    background: white !important;
+    color: #172b23 !important;
+  }
+  :root[data-theme="dark"] p { color: #172b23 !important; }
+}

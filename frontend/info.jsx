@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import i18n from "i18next";
 export const information = {
   about: [
     "About",
@@ -39,18 +40,33 @@ const examples = [
   ["Sunflower", "Rabi", 1, "Loam"],
   ["Chickpea", "Rabi", 1, "Sand"],
 ];
+const translations = {
+  about:
+    "کسان ۳۶۰ پنجاب کے کسانوں کے لیے ایک تعلیمی منصوبہ ہے۔ اس میں کھیت کا ریکارڈ، فصلوں کا موازنہ، منڈی کے نرخ اور مشینری کی درخواستیں شامل ہیں۔ سفارشات تعلیمی اندازے ہیں۔ مقامی زرعی ماہر سے مشورہ کریں۔",
+  features:
+    "میرے کھیت میں اپنی زمین درج کریں۔ فصل کے منصوبہ ساز میں مختلف فصلوں اور قیمتوں کا موازنہ کریں۔ ڈیجیٹل کھاتے میں آمدنی اور اخراجات درج کریں۔ کیلنڈر میں آبپاشی کا وقت مقرر کریں اور موسم دیکھیں۔ تصدیق کے بعد مشینری مالکان درخواستیں قبول کر سکتے ہیں۔",
+  crops:
+    "فصلوں کے منصوبے میں موسم اور پانی کی مثالی ضروریات استعمال ہوتی ہیں۔ پانی کی طلب ایک سے تین درجوں میں ظاہر ہوتی ہے۔ اصل حالات ضلع اور فصل کی قسم کے مطابق مختلف ہو سکتے ہیں۔",
+  contact:
+    "لاگ ان کے بعد پروفائل میں شکایت درج کریں۔ سافٹ ویئر کے مسائل کے لیے پبلک پروجیکٹ ٹریکر استعمال کریں۔ ذاتی اور زرعی معلومات عوامی رپورٹ میں شامل نہ کریں۔",
+  privacy:
+    "یہ ایپ اکاؤنٹ، کھیت، مالی اندراجات، اپ لوڈز اور منصوبہ بندی کا ریکارڈ سرور پر محفوظ کرتی ہے۔ سیشن کوکی لاگ ان برقرار رکھتی ہے۔ زبان کی ترجیح براؤزر میں محفوظ ہوتی ہے۔ مشینری کی فہرست عوامی ہے۔ نقشہ اور موسم کی معلومات متعلقہ خدمات کو بھیجی جاتی ہیں۔ مشترکہ مظاہرے میں نمونہ ڈیٹا استعمال کریں۔",
+  terms:
+    "یہ تعلیمی مظاہرہ ہے۔ متوقع نرخ، اخراجات اور پیداوار اصل نتائج سے مختلف ہو سکتے ہیں۔ فیصلہ کرنے سے پہلے مقامی نرخ دیکھیں۔ بکنگ اور ادائیگی کی صورتحال رقم منتقل نہیں کرتیں۔ صرف اجازت یافتہ مواد اپ لوڈ کریں۔",
+};
+const t = (key) => i18n.t(String(key));
 export function Info({ page }) {
   const [title, copy] = information[page];
   return (
     <article>
-      <h1>{title}</h1>
-      <p>{copy}</p>
+      <h1>{t(title)}</h1>
+      <p>{i18n.language === "ur" ? translations[page] : copy}</p>
       {page === "contact" && (
         <a
           className="cta"
           href="https://github.com/taqi-ul-hassan/Kissan360/issues"
         >
-          Project tracker ↗
+          {t("Project tracker")} ↗
         </a>
       )}
       {page === "crops" && (
@@ -59,7 +75,7 @@ export function Info({ page }) {
             <thead>
               <tr>
                 {["Crop", "Season", "Water", "Soil"].map((h) => (
-                  <th key={h}>{h}</th>
+                  <th key={h}>{t(h)}</th>
                 ))}
               </tr>
             </thead>
@@ -67,7 +83,7 @@ export function Info({ page }) {
               {examples.map((a) => (
                 <tr key={a[0]}>
                   {a.map((x) => (
-                    <td key={x}>{x}</td>
+                    <td key={x}>{t(x)}</td>
                   ))}
                 </tr>
               ))}
@@ -75,7 +91,7 @@ export function Info({ page }) {
           </table>
         </div>
       )}
-      <Link to="/">← Home</Link>
+      <Link to="/">← {t("Home")}</Link>
     </article>
   );
 }
@@ -84,7 +100,7 @@ export function Footer() {
     <footer>
       {Object.entries(information).map(([p, [title]]) => (
         <Link key={p} to={"/" + p}>
-          {title}
+          {t(title)}
         </Link>
       ))}
     </footer>

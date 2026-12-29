@@ -15,4 +15,12 @@ The district planner uses the most recent nonfuture market quote for the farm's 
 
 Verification after changes includes three Playwright tests, two API integration tests, two focused backend tests, one ML test, ESLint and Prisma schema validation. Frontend production build succeeds with a large bundle warning. The requested complete redesign, full set of workflows, comprehensive screenshots, Docker testing, and complete localization remain unfinished.
 
+## Subsequent improvements
+
+- Added persistent light/dark preference, accessible theme toggle and print-safe styling. Extracted map and chart components, with the map loaded separately. The main component and 961 KB JavaScript chunk still need further splitting.
+- Expanded Urdu for public pages and common workflows. Dynamic model explanations, some forms and dashboard text remain in English.
+- Added user-scoped machinery favorites and booking and task notifications, including read controls and reminder deduplication. Task reminders are generated when a user loads their state, rather than delivered in the background.
+- Applied additive migration `202612290002_notifications`. Five browser tests, three API integration tests, backend lint and Prisma validation passed. The frontend production build passed with a bundle-size warning. A mobile dark Urdu screenshot is in `docs/screenshots/mobile-urdu-dark.png`.
+- The full scope remains open, including recurring tasks, image galleries, full Urdu, a complete modular frontend, complete security and accessibility review, backup restoration and Docker verification. See the milestone table above for other gaps.
+
 Never treat estimated crop suitability as a validated probability. Data sources and measured results are in `datasets/README.md` and `ml-service/evaluation.json`.
