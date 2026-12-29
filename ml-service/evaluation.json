@@ -1,5 +1,5 @@
 {
-  "version": "rf-1",
+  "version": "rf-2",
   "classifier": {
     "records": 2200,
     "test": 440,
@@ -575,6 +575,170 @@
       "humidity": 0.22422658789267352,
       "ph": 0.050608119279420875,
       "rainfall": 0.2301842257465911
+    },
+    "perClass": {
+      "Apple": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Banana": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Blackgram": {
+        "precision": 1.0,
+        "recall": 0.95,
+        "f1-score": 0.9743589743589743,
+        "support": 20.0
+      },
+      "Chickpea": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Coconut": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Coffee": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Cotton": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Grapes": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Jute": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1-score": 0.975609756097561,
+        "support": 20.0
+      },
+      "Kidneybeans": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Lentil": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Maize": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1-score": 0.975609756097561,
+        "support": 20.0
+      },
+      "Mango": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Mothbeans": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Mungbean": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Muskmelon": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Orange": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Papaya": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Pigeonpeas": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Pomegranate": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Rice": {
+        "precision": 1.0,
+        "recall": 0.95,
+        "f1-score": 0.9743589743589743,
+        "support": 20.0
+      },
+      "Watermelon": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "accuracy": 0.9954545454545455,
+      "macro avg": {
+        "precision": 0.9956709956709957,
+        "recall": 0.9954545454545454,
+        "f1-score": 0.9954517027687758,
+        "support": 440.0
+      },
+      "weighted avg": {
+        "precision": 0.9956709956709956,
+        "recall": 0.9954545454545455,
+        "f1-score": 0.9954517027687759,
+        "support": 440.0
+      }
+    },
+    "cvCandidates": {
+      "tree": [
+        0.979557069846678,
+        0.9812606473594548,
+        0.9931740614334471
+      ],
+      "logistic": [
+        0.9642248722316865,
+        0.9676320272572402,
+        0.9709897610921502
+      ],
+      "forest": [
+        0.9931856899488927,
+        0.9982964224872232,
+        0.9914675767918089
+      ]
     }
   },
   "regressor": {
@@ -592,6 +756,174 @@
       "crop_Potato": 0.7999524937370041,
       "crop_Rice": 0.0030220851137220985,
       "crop_Wheat": 0.0014263777302160226
+    },
+    "temporal": {
+      "overall": {
+        "forest": {
+          "mae": 185.62267956034793,
+          "rmse": 234.0349782680543,
+          "r2": 0.9958314204181893
+        },
+        "mean": {
+          "mae": 1775.7931501839284,
+          "rmse": 2424.504692879442,
+          "r2": 0.5526240707088343
+        },
+        "last": {
+          "mae": 118.53241876590292,
+          "rmse": 145.70042193282717,
+          "r2": 0.9983843466916218
+        },
+        "recent": {
+          "mae": 282.43953538186986,
+          "rmse": 378.73762812304653,
+          "r2": 0.98908299610012
+        }
+      },
+      "Maize": {
+        "forest": {
+          "mae": 300.67178100018873,
+          "rmse": 314.8940928569102,
+          "r2": -10.3262017943316
+        },
+        "mean": {
+          "mae": 1638.4056115773371,
+          "rmse": 1641.075171305221,
+          "r2": -306.6183350667223
+        },
+        "last": {
+          "mae": 198.66020643233196,
+          "rmse": 219.59200223616457,
+          "r2": -4.5079286380492265
+        },
+        "recent": {
+          "mae": 406.57428122403644,
+          "rmse": 417.2018887531465,
+          "r2": -18.881438282397536
+        }
+      },
+      "Potato": {
+        "forest": {
+          "mae": 299.33838227506055,
+          "rmse": 324.67680505360454,
+          "r2": -5.666959078960159
+        },
+        "mean": {
+          "mae": 4510.169998130116,
+          "rmse": 4511.922536200038,
+          "r2": -1286.5038359801995
+        },
+        "last": {
+          "mae": 109.61299139009789,
+          "rmse": 126.95247016221359,
+          "r2": -0.019313023586782663
+        },
+        "recent": {
+          "mae": 610.4087227465101,
+          "rmse": 623.2257772603696,
+          "r2": -23.564960939948957
+        }
+      },
+      "Rice": {
+        "forest": {
+          "mae": 57.91251878889648,
+          "rmse": 62.868446933091896,
+          "r2": -0.2202846930011937
+        },
+        "mean": {
+          "mae": 481.80971373244165,
+          "rmse": 485.1593044224183,
+          "r2": -71.67155099467017
+        },
+        "last": {
+          "mae": 73.66092120834878,
+          "rmse": 93.08534650507536,
+          "r2": -1.6752128339394448
+        },
+        "recent": {
+          "mae": 47.67734836714603,
+          "rmse": 61.9472911567868,
+          "r2": -0.1847871634989775
+        }
+      },
+      "Wheat": {
+        "forest": {
+          "mae": 84.568036177246,
+          "rmse": 102.77998412114486,
+          "r2": -2.0960757939919135
+        },
+        "mean": {
+          "mae": 472.78727729581743,
+          "rmse": 476.38197065575326,
+          "r2": -65.51278375727928
+        },
+        "last": {
+          "mae": 92.19555603283303,
+          "rmse": 109.14207687812275,
+          "r2": -2.491233683330928
+        },
+        "recent": {
+          "mae": 65.097789189787,
+          "rmse": 86.3916172000272,
+          "r2": -1.1874478051469706
+        }
+      }
+    },
+    "withinCropR2": -6.018217851148915
+  },
+  "coverage": {
+    "Wheat": {
+      "classification": false,
+      "yieldSupported": true
+    },
+    "Rice": {
+      "classification": true,
+      "yieldSupported": true
+    },
+    "Maize": {
+      "classification": true,
+      "yieldSupported": true
+    },
+    "Cotton": {
+      "classification": true,
+      "yieldSupported": false
+    },
+    "Sugarcane": {
+      "classification": false,
+      "yieldSupported": false
+    },
+    "Potato": {
+      "classification": false,
+      "yieldSupported": true
+    },
+    "Mustard": {
+      "classification": false,
+      "yieldSupported": false
+    },
+    "Chickpea": {
+      "classification": true,
+      "yieldSupported": false
+    },
+    "Sunflower": {
+      "classification": false,
+      "yieldSupported": false
+    },
+    "Tomato": {
+      "classification": false,
+      "yieldSupported": false
+    },
+    "Onion": {
+      "classification": false,
+      "yieldSupported": false
     }
-  }
+  },
+  "sources": [
+    "Kaggle \u2022 augmented India crop labels",
+    "FAO via OWID \u2022 Pakistan national yields 1961\u20132024"
+  ],
+  "hashes": {
+    "crop.zip": "a98742b6f4ab802c9fbb9b24376f819534afb82f93567a39f979ad5c1c7efd75",
+    "yields.csv": "9f0fa46745ea37145c4894b3bce70d518e2708babfcd4ecae3110425dcadf6ce"
+  },
+  "limitations": "Experimental Indian classifier. National Pakistani yield estimates only. Future years use historical levels. Pooled R\u00b2 reflects crop differences."
 }

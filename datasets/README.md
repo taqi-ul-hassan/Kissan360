@@ -28,4 +28,14 @@ Training through 2019 precedes testing on 2020–24. MAE and RMSE are kg per acr
 
 Both forests have 100 trees with fixed seed 42. See [evaluation](../ml-service/evaluation.json) for measured sample counts and metrics and [importance](../ml-service/importance.md) for descriptive feature weights. The independent risk endpoint flags temperature at or above 40°C or at or below 3°C, daily rainfall of at least 35 mm and low water supply. Zero, one and two or more flags yield low, moderate and high indicative risk respectively. These illustrative thresholds are unvalidated.
 
-Keep port 8000 internal in deployment. Store models/rf-1.joblib on a private persistent volume, writable only by trusted training operators. Joblib loading can execute code. Never accept uploaded model files. Restart after training and check /health for trained=true. Without the artifact, prediction routes return 503 except for risk rules. FastAPI serves /docs and /openapi.json.
+Keep port 8000 internal in deployment. Store models/rf-2.joblib on a private persistent volume, writable only by trusted training operators. Joblib loading can execute code. Never accept uploaded model files. Restart after training and check /health for trained=true. Without the artifact, prediction routes return 503 except for risk rules. FastAPI serves /docs and /openapi.json.
+
+## Revision rf-2
+
+Starting Uvicorn now checks a private manifest, runtime package versions, training code and artifact digest. If missing or incompatible, it invokes training in the background. The manual acquisition and training commands above remain optional. Monitor /models/info and server logs. A failed download or incompatible input leaves rule estimates available until restart. Digest checks detect corruption, not a malicious writer controlling the manifest. Restrict the directory to trusted operators.
+
+Neither pinned training table lost samples to missingness across the selected rows and columns. The augmented classifier dataset has no recorded date range. Three-fold mean accuracy was 99.43% for the retained forest, 98.47% for a tree and 96.76% for scaled logistic regression. These comparisons reuse the training partition only.
+
+The last known 2019 yield per crop beat the forest over 2020–24 (118.53 versus 185.62 kg/acre MAE). A three-year average reached 282.44. The research forest is retained for demonstration only. Its residual sum of squares relative to variation around each test crop mean yields a within-crop R² of −6.018. Most apparent accuracy comes from differences between crops. See regressor.temporal in evaluation.json for each crop. The last-value benchmark holds 2019 fixed throughout to avoid future information. No later observations enter validation training.
+
+[FEWS NET’s Pakistan data inventory](https://help.fews.net/fde/v3/pakistan-data-book) identifies Punjab CRS district statistics as a promising extension. A harmonized, licensed district panel and risk labels have not been integrated. No district adjustment is implied.

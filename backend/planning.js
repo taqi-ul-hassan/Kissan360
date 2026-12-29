@@ -74,19 +74,22 @@ export async function recommend(f, p, w = defaults, predict = ml) {
     : null;
   const water = { low: 1, medium: 2, high: 3 }[f.water] || 1;
   const rows = await Promise.all(
-    crops.map(async ([crop, season, need, base, price, expense, soil]) => {
+    crops.map(async ([crop, season, need, base, demoPrice, expense, soil]) => {
+      const quote = p.marketPrices?.[crop.toLowerCase()] ?? p.marketPrices?.[crop];
+      const hasQuote = Number.isFinite(Number(quote?.price)) && Number(quote.price) > 0;
+      const price = hasQuote ? Number(quote.price) : demoPrice;
       const y = ["Wheat", "Rice", "Maize", "Potato"].includes(crop)
         ? await predict("/predict/yield", {
             crop,
             year: new Date().getFullYear(),
           })
         : null;
-      const kgPerAcre = y?.kgPerAcre > 0 ? y.kgPerAcre : base;
+      const learned = Number.isFinite(y?.kgPerAcre) && y.kgPerAcre > 0;
+      const kgPerAcre = learned ? y.kgPerAcre : base;
       const a = finance(f.acres, kgPerAcre, price, expense);
       const danger =
         need > water ||
-        p.temperature > 40 ||
-        p.temperature < 3 ||
+        (Number.isFinite(p.temperature) && (p.temperature >= 40 || p.temperature <= 3)) ||
         p.rainfall > 300;
       const factors = {
         soil:
@@ -105,7 +108,13 @@ export async function recommend(f, p, w = defaults, predict = ml) {
       let score =
         Object.keys(defaults).reduce((n, k) => n + w[k] * factors[k], 0) /
         Object.values(w).reduce((a, b) => a + b);
-      const vote = model?.scores?.[crop] ?? model?.scores?.[crop.toLowerCase()];
+      const raw = model?.scores?.[crop] ?? model?.scores?.[crop.toLowerCase()];
+      const vote = Number.isFinite(raw) && raw >= 0 && raw <= 1 ? raw : null;
+      const classificationMethod = vote == null ? "Rules" : "Experimental Indian classifier";
+      const yieldMethod = learned ? "Pakistan national estimate" : "Demo yield";
+      const warnings = [];
+      if (learned && y.beyondData) warnings.push("Beyond training period (after 2024)");
+      if (vote == null) warnings.push(model ? "No matching classifier label" : "Incomplete inputs, outside range or classifier unavailable");
       if (vote != null) score = 0.8 * score + 0.2 * vote;
       return {
         crop,
@@ -116,15 +125,18 @@ export async function recommend(f, p, w = defaults, predict = ml) {
         factors,
         waterNeed: need,
         risk: danger ? "High" : "Moderate",
-        method: vote != null || y?.kgPerAcre > 0 ? "Hybrid" : "Rules",
-        version: y?.version || model?.version || "rules-1",
+        classificationMethod, yieldMethod, warnings,
+        beyondData: learned && !!y.beyondData,
+        quote: hasQuote ? quote : null,
+        method: vote != null || learned ? "Hybrid" : "Rules",
+        version: (learned && y.version) || (vote != null && model?.version) || "rules-1",
         reason: [
           season,
           soil,
           "water " + need + "/3",
           danger ? "weather or water stress" : "check local conditions",
-          y?.kgPerAcre > 0 ? "model yield" : "demo yield",
-          "demo prices & costs",
+          classificationMethod, yieldMethod, ...warnings,
+          hasQuote ? [quote.market, quote.date, quote.source, "demo costs"].join(" · ") : "demo prices & costs",
         ].join(" · "),
       };
     }),
