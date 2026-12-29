@@ -35,8 +35,15 @@ api.use(
 api.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   if (req.method !== "GET") {
-    if (req.headers.origin)
-      check(new URL(req.headers.origin).host === req.headers.host);
+    if (req.headers.origin) {
+      let origin;
+      try {
+        origin = new URL(req.headers.origin);
+      } catch {
+        check(false, 403, "Invalid origin");
+      }
+      check(origin.host === req.headers.host, 403, "Invalid origin");
+    }
     check(
       req.is("application/json") ||
         (["/upload", "/import"].includes(req.path) &&
@@ -180,16 +187,21 @@ api.post("/upload", file, async (req, res) => {
   const { id } = await db.upload.create({
     data: { userId: req.user.id, size: req.file.size, mime },
   });
-  if (s3)
-    await s3.send(
-      new PutObjectCommand({
-        Bucket,
-        Key: id,
-        Body: req.file.buffer,
-        ContentType: mime,
-      }),
-    );
-  else await fs.writeFile("../storage/" + id, req.file.buffer, { flag: "wx" });
+  try {
+    if (s3)
+      await s3.send(
+        new PutObjectCommand({
+          Bucket,
+          Key: id,
+          Body: req.file.buffer,
+          ContentType: mime,
+        }),
+      );
+    else await fs.writeFile("../storage/" + id, req.file.buffer, { flag: "wx" });
+  } catch (error) {
+    await db.upload.delete({ where: { id } }).catch(() => {});
+    throw error;
+  }
   res.json({ url: "/api/files/" + id });
 });
 api.post("/import", file, async (req, res) => {

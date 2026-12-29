@@ -127,6 +127,18 @@ export function auth(api, db) {
       .partial()
       .parse(b);
     if (u.role === "admin") delete data.role;
+    if (data.photo)
+      check(
+        await db.upload.findFirst({
+          where: {
+            id: data.photo.split("/").pop(),
+            userId: u.id,
+            mime: { in: ["image/png", "image/jpeg", "image/webp"] },
+          },
+        }),
+        403,
+        "You can only use your own uploaded photo",
+      );
     if (b.password || (data.email && data.email !== u.email))
       check(await bcrypt.compare(str.parse(b.currentPassword), u.hash));
     if (b.password)

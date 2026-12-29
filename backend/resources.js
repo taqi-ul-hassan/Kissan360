@@ -88,7 +88,7 @@ const schemas = {
     "plan",
     z.object({
       farmId: str,
-      budget: num,
+      budget: z.coerce.number().min(0).max(1e9),
       season: z.enum(["Rabi", "Kharif"]),
       temperature: z.coerce.number().min(-60).max(70).optional(),
       humidity: opt,
@@ -119,6 +119,34 @@ export async function weights(db) {
     (await db.setting.findUnique({ where: { key: "weights" } }))?.data ||
     defaults
   );
+}
+// Prefer the latest non-future quote from the farm district. Never silently
+// use prices from another district. All quotes are stored in PKR per kg.
+export async function pricesForFarm(
+  db,
+  district,
+  today = new Date().toISOString().slice(0, 10),
+) {
+  const quotes = await db.price.findMany({
+    where: {
+      market: { equals: district, mode: "insensitive" },
+      date: { lte: today },
+    },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+  });
+  const result = {};
+  for (const q of quotes) {
+    const key = q.crop.trim().toLowerCase();
+    if (!result[key])
+      result[key] = {
+        price: Number(q.price),
+        market: q.market,
+        date: q.date,
+        source: q.source,
+        unit: "PKR/kg",
+      };
+  }
+  return result;
 }
 export function resources(api, db) {
   api.post("/weights", async (req, res) => {
@@ -164,9 +192,11 @@ export function resources(api, db) {
         );
       if (path === "machines") check(admin || u.role === "owner");
       if (req.method === "DELETE") {
-        if (model === "farm")
-          await db.weather.deleteMany({ where: { farmId: id } });
-        await db[model].delete({ where: { id } });
+        await db.$transaction(async (tx) => {
+          if (model === "farm")
+            await tx.weather.deleteMany({ where: { farmId: id } });
+          await tx[model].delete({ where: { id } });
+        });
         return res.json({ ok: true });
       }
       check(!id || !["plans", "reviews"].includes(path));
@@ -194,6 +224,7 @@ export function resources(api, db) {
           ph: f.ph,
         };
         b.weights = await weights(db);
+        b.marketPrices = await pricesForFarm(db, f.district);
         b.results = await recommend(f, b, b.weights);
       }
       if (model === "review")
@@ -243,7 +274,7 @@ export function resources(api, db) {
       !(await db.booking.count({
         where: {
           machineId: m.id,
-          status: "accepted",
+          status: { in: ["accepted", "completed"] },
           start: { lte: end },
           end: { gte: start },
         },
