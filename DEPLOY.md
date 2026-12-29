@@ -42,9 +42,11 @@ fixes the third, because through the proxy the browser sends
    `admin@example.test` with that password).
 4. Deploy. `backend/Dockerfile` CMD runs
    `prisma migrate deploy && node seed.js && node server.js`.
-   - **Do not set `NODE_ENV=production` yet**: `seed.js` throws in
-     production. Seed only inserts when the user table is empty, so
-     restarts are safe.
+   - `NODE_ENV=production` is set from the start (Secure session
+     cookies). First boot seeds the demo because the blueprint sets
+     `ALLOW_DEMO_SEED=true`; restarts no-op because users already exist.
+     Remove `ALLOW_DEMO_SEED` after seeding, before any real user data,
+     so a wiped database cannot silently reseed demo accounts.
    - `HOST=0.0.0.0` is set in the blueprint (server defaults to
      `127.0.0.1`, unreachable on a host). Render injects `PORT`.
 5. Verify: `https://kissan360-api.onrender.com/api/health` → `{"ok":true}`.
@@ -62,12 +64,10 @@ One project: add Postgres plugin + service from repo with root directory
 `ALLOWED_ORIGINS`). No free tier anymore (trial credit only), so ranked
 below Render+Neon for a student demo.
 
-### After first successful seed (optional hardening)
-Set `NODE_ENV=production` on the backend for `Secure` cookies — but first
-change the Docker CMD/start command to drop `node seed.js`, otherwise
-every restart crashes at the seed guard. Simplest: leave `NODE_ENV`
-unset for the classroom demo (cookie still httpOnly + SameSite=Strict;
-it just lacks the Secure flag).
+### After first successful seed
+Remove `ALLOW_DEMO_SEED` from the backend environment. `NODE_ENV=production`
+stays on (Secure, httpOnly, SameSite=Strict cookies) and restarts are safe:
+`seed.js` exits 0 when users already exist.
 
 ### Uploads warning
 File/photo/video uploads write to `../storage/` on local disk
@@ -143,3 +143,23 @@ machinery bookings, admin, notifications, uploads — everything behind
 `/api/*`. The app will look alive but every data screen will error or
 stay empty, so don't share the link as "the project" until the backend
 is up and `ALLOWED_ORIGINS` is set.
+
+---
+
+## Status (2026-12-29)
+
+- Frontend is **live on Vercel**: https://kissan360-theta.vercel.app
+  (project `kissan360`, production deployment verified READY; home and
+  `/presentation` return 200). It was deployed by direct file upload
+  because the Vercel GitHub integration is not installed on the account
+  yet — install it (Vercel → Settings → Git) to get automatic deploys
+  from `main`, and set Root Directory to `frontend` at that point.
+- `VITE_INTRO_VIDEO_URL` is set on the Vercel project to the MP4 in this
+  repo (`frontend/public/media/kissan360-intro.mp4` via raw.githubusercontent.com),
+  so the presentation video plays. Replacing that file in the repo
+  updates the deployed video with no redeploy.
+- `/api/*` still returns 502: no backend host yet. Next steps are
+  section 1 above (Neon Postgres + Render Blueprint from `render.yaml`),
+  then replace `REPLACE-WITH-BACKEND-HOST` in `frontend/vercel.json`,
+  set `ALLOWED_ORIGINS=https://kissan360-theta.vercel.app` on Render,
+  and redeploy the frontend.

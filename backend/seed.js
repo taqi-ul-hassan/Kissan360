@@ -1,16 +1,33 @@
 // Kissan360 expanded SYNTHETIC demo seed.
 // Drop-in replacement for backend/seed.js. All people, farms, machines,
 // bookings and prices below are fictional demonstration data (emails are
-// @example.test). Never run against a production database, and never rely
-// on these prices/costs for real planting or financial decisions.
+// @example.test). Fresh-database only; in production it additionally
+// requires ALLOW_DEMO_SEED=true. Never rely on these prices/costs for
+// real planting or financial decisions.
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { crops, recommend, defaults } from "./planning.js";
 
 const db = new PrismaClient();
-if (process.env.NODE_ENV === "production" || !process.env.DEMO_PASSWORD)
-  throw Error("Development seed requires DEMO_PASSWORD");
+// Existing users: always a no-op, so restarts under NODE_ENV=production
+// (needed for Secure session cookies) do not crash at the seed step.
+if (await db.user.count()) {
+  console.log("Seed skipped: users already exist.");
+  await db.$disconnect();
+  process.exit(0);
+}
+// Fresh database: demo seed needs DEMO_PASSWORD, plus an explicit opt-in
+// in production so a wiped production DB cannot silently reseed demo
+// accounts. Remove ALLOW_DEMO_SEED after seeding, before real user data.
+if (
+  (process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEMO_SEED !== "true") ||
+  !process.env.DEMO_PASSWORD
+)
+  throw Error(
+    "Demo seed requires DEMO_PASSWORD (and ALLOW_DEMO_SEED=true in production)",
+  );
 const hash = await bcrypt.hash(process.env.DEMO_PASSWORD, 12);
 const day = (n) =>
   new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);

@@ -1,10 +1,9 @@
 # Kissan360 backend + Postgres on Render (Blueprint).
 # Place at REPO ROOT as render.yaml. Render: New > Blueprint > pick this repo.
 # Backend uses backend/Dockerfile (CMD already runs: prisma migrate deploy && node seed.js && node server.js).
-# IMPORTANT: do NOT set NODE_ENV=production before first seed — backend/seed.js
-# refuses to run in production. After demo data exists you may set it to
-# production (enables Secure cookies); seed then no-ops/fails harmlessly only
-# if removed from CMD — see DEPLOY.md.
+# NODE_ENV=production from the start (Secure session cookies). First boot
+# seeds because ALLOW_DEMO_SEED=true; restarts no-op because users exist.
+# Remove ALLOW_DEMO_SEED after seeding, before any real user data.
 services:
   - type: web
     name: kissan360-api
@@ -16,6 +15,10 @@ services:
     envVars:
       - key: HOST
         value: 0.0.0.0
+      - key: NODE_ENV
+        value: production
+      - key: ALLOW_DEMO_SEED
+        value: "true" # remove after first seed, before real user data
       # PORT is injected by Render automatically; server.js reads process.env.PORT.
       - key: DATABASE_URL
         fromDatabase:
