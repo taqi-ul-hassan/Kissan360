@@ -1,6 +1,6 @@
 # Kissan360 introduction production package
 
-This is a 75-second production script. The repository includes a captioned 75-second visual edit built from the supplied presenter portrait, generated scenes and actual application screenshots. It has no recorded dialogue or presenter voiceover yet. Obtain the user's portrait and recorded voice directly before producing presenter shots. Do not infer the user's appearance. The timings in the accompanying VTT files are a guide and must be retimed to the finished edit.
+This is a 75-second production script. The repository includes a 77-second Urdu-narrated visual edit built from the supplied presenter portrait, generated scenes and actual application screenshots. Synthetic Urdu voices are used because the supplied recording contains English test speech. The characters have camera movement but no synchronized mouth animation. Obtain the user's portrait and recorded voice directly before producing presenter shots. Do not infer the user's appearance. The timings in the accompanying VTT files are a guide and must be retimed to the finished edit.
 
 ## Characters and continuity
 
@@ -30,4 +30,5 @@ Capture real application screens using seeded demonstration data. Check all visi
 Place the finished film in `frontend/public/media/kissan360-intro.mp4` or set `VITE_INTRO_VIDEO_URL` at frontend build time. Set `VITE_INTRO_FIRST_VISIT=true` before the build to show the introduction once per browser, or open `/presentation` directly. The header offers replay. No video or paid service is included, and no provider is called automatically. Restart the Vite development server after changing environment values. For remote media, the host must permit range requests, HTTPS and appropriate CORS for caption tracks. Native controls provide pause, volume, full screen and subtitle selection where supported.
 
 Do not add private recordings or the finished large video to Git. Use an authorized private storage service or approved Git LFS workflow. The current player displays a clear error when the asset is missing. The Playwright test covers the missing-media state, controls, track presence, skip, replay navigation and mobile layout. Actual playback and subtitle timing require the finished MP4 and have not been verified.
+
 

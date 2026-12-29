@@ -38,9 +38,10 @@ export default function Presentation() {
         </section>
         {message && <p role="alert" className="presentation-error">{message}</p>}
         <div className="presentation-actions"><button onClick={() => play(true)} className="presentation-replay"><RotateCcw size={18}/> Replay</button><button onClick={finish} className="presentation-enter">Continue to Kissan360 <ArrowRight size={18}/></button></div>
-        <p className="presentation-note">English and Urdu subtitles can be selected in the video controls. This captioned visual edit has no recorded voiceover yet.</p>
+        <p className="presentation-note">English and Urdu subtitles can be selected in the video controls. This visual introduction has Urdu synthetic narration. Choose English or Urdu subtitles in the video controls.</p>
       </div>
     </main>
   );
 }
+
 
