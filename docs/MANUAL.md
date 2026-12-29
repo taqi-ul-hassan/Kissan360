@@ -31,3 +31,4 @@ For a forgotten password, request a reset and use the code within 15 minutes. A 
 ## Presenting the exercise
 
 Open [presentation.html](presentation.html) from a local checkout in a browser. Use the left and right arrow keys to navigate, Home and End to jump, and the browser's full-screen mode for projection. Print in landscape with backgrounds enabled for a handout. The cover uses the project's farmland illustration. The worked calculations appear in the [academic report](REPORT.md). The slides and walkthrough describe a classroom demonstration, with [verification results](../PROJECT_STATUS.md) tracked separately.
+

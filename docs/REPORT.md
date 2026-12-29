@@ -147,11 +147,12 @@ Allocation visits ranked options in order. It skips high-risk, loss-making, brea
 
 ### Model evaluation
 
-The [rf-1 report](../ml-service/evaluation.json) supplies the figures below. The [data register](../datasets/README.md) explains source rights, units, cleaning and splits.
+The [rf-2 report](../ml-service/evaluation.json) supplies the figures below. The [data register](../datasets/README.md) explains source rights, units, cleaning and splits.
 
 | Experiment | Held-out observations | Model result | Comparison |
 |---|---:|---|---|
 | Crop labels | 440 of 2,200 | 438 correct, 99.55% accuracy, 99.55% macro F1 | 4.55% majority accuracy |
 | Pakistan national yield | 20 of 256 | MAE 185.62 kg/acre, RMSE 234.03 kg/acre | Historical crop mean MAE 1,775.79 kg/acre |
 
-The classification split stratifies a single Indian dataset. The yield experiment trains through 2019 and tests 2020–2024 for four crops. Large differences between crops can inflate pooled R². Neither result establishes district-level accuracy. See the [API checks](API.md), [lecture map](CSC336.md), [walkthrough](MANUAL.md), [viva](VIVA.md) and [14-slide presentation](presentation.html) for assessment material.
+The classification split stratifies a single Indian dataset. The yield experiment trains through 2019 and tests 2020–2024 for four crops. Large differences between crops inflate pooled R². The pooled within-crop R² is approximately −6.02, indicating poor generalization within crops on this small holdout. Neither result establishes district-level accuracy. See the [API checks](API.md), [lecture map](CSC336.md), [walkthrough](MANUAL.md), [viva](VIVA.md) and [15-slide presentation](presentation.html) for assessment material.
+

@@ -457,6 +457,10 @@ function Plan({ row }) {
             {r.crop} · {t("What if?")}
           </h3>
           <p>{r.reason}</p>
+          {(r.classificationMethod || r.yieldMethod) && <div className="prediction-methods"><p><strong>Crop classification</strong> · {r.classificationMethod || "Not recorded"}</p><p><strong>Yield estimate</strong> · {r.yieldMethod || "Not recorded"}</p></div>}
+          {(r.quote || r.priceSource || r.priceDate) && <p>Price source · {r.quote?.source || r.priceSource || "Not recorded"} {(r.quote?.date || r.priceDate) && `· ${String(r.quote?.date || r.priceDate).slice(0,10)}`} {r.quote?.market && `· ${r.quote.market}`}</p>}
+          {r.beyondData && <p className="prediction-warning">The prediction year is beyond the training period.</p>}
+          {Array.isArray(r.warnings) && r.warnings.map((warning, i) => <p className="prediction-warning" key={i}>{warning}</p>)}
           <details>
             <summary>Suitability factors</summary>
             <p>Rule points before weighting. These are not probabilities.</p>
@@ -777,7 +781,7 @@ function App() {
               <Info page={page} />
             ) : !u && page === "home" ? (
               <>
-                <div className="hero">
+                <div className="hero landing-hero">
                   <div>
                     <small>Punjab · Pakistan</small>
                     <h1>
@@ -801,16 +805,19 @@ function App() {
                   </div>
                   <img src={fields} alt="Punjab farmland" />
                 </div>
-                <div className="tiles">
+                <section className="landing-intro"><div><small>ONE PLACE FOR YOUR FARM</small><h2>More clarity, from field to market.</h2></div><p>Bring your planning, records and equipment decisions together in a workspace designed for everyday farming.</p></section>
+                <div className="tiles feature-grid">
                   {["plans", "transactions", "machines"].map((k, i) => (
                     <Link key={k} to={i === 2 ? "/machines" : "/login"}>
                       <article>
                         <small>0{i + 1}</small>
-                        <h2>{t(labels[k])} ↗</h2>
+                        <h2>{t(labels[k])}</h2><p>{["Compare crop options and explore the costs behind your plan.", "Keep income, expenses and receipts together by farm.", "Find local equipment and manage booking requests."][i]}</p><span className="feature-link">Explore feature ↗</span>
                       </article>
                     </Link>
                   ))}
                 </div>
+                <section className="how-section"><div><small>HOW IT WORKS</small><h2>One season, better organized.</h2><p>Start with the information you have and build a clearer picture as your season progresses.</p><Link className="cta" to="/register">Create your account <ArrowRight size={18}/></Link></div><ol><li><b>01</b><span><strong>Add your farm</strong><br/>Record its location, acreage and soil conditions.</span></li><li><b>02</b><span><strong>Explore your options</strong><br/>Compare indicative crops, costs and risks.</span></li><li><b>03</b><span><strong>Track your season</strong><br/>Keep your activities and farm finances in view.</span></li></ol></section>
+                <section className="faq-section"><small>GOOD TO KNOW</small><h2>Frequently asked questions</h2><details><summary>What information do I need to get started?</summary><p>You can create a farm using its location, area and basic soil details. More measurements can be added when available.</p></details><details><summary>Are the prices and crop estimates live?</summary><p>Each market quote shows its source and date. Crop projections are experimental estimates and should be checked against local advice and current prices.</p></details><details><summary>Can I manage more than one farm?</summary><p>Yes. You can add multiple farms and keep your activities and financial records associated with each one.</p></details></section>
               </>
             ) : !u && (auth || !["prices", "machines"].includes(page)) ? (
               <article className="auth">
@@ -911,12 +918,12 @@ function Workspace({ page }) {
   if (page === "dashboard")
     return (
       <>
-        <div className="hero mini">
+        <div className="hero mini dashboard-hero">
           <div>
             <small>{u.role}</small>
             <h2>
-              {i18n.language === "ur" ? "خوش آمدید" : "Welcome"}, {u.name}
-            </h2>
+              {i18n.language === "ur" ? "خوش آمدید" : "Welcome back"}, {u.name}
+            </h2><p>{s.farms.length ? `${s.farms[0].district} · ${s.farms.length} ${s.farms.length === 1 ? "farm" : "farms"} in your workspace` : "Add your first farm to start planning your season."}</p>
             <Link to={s.farms.length ? "/plans" : "/farms"} className="cta">
               {t("Start planning")} <ArrowRight />
             </Link>
@@ -953,9 +960,10 @@ function Workspace({ page }) {
             }}
           />
         )}
-        <div className="tiles">
+        <div className="dashboard-quick"><div><small>QUICK ACTIONS</small><h2>What would you like to do?</h2></div><div className="quick-links"><Link to="/farms">+ Add farm</Link><Link to="/transactions">+ Record transaction</Link><Link to="/tasks">+ Add activity</Link><Link to="/weather">View weather ↗</Link></div></div>
+        <div className="tiles dashboard-insights">
           <article>
-            <h2>{t("Calendar")}</h2>
+            <small>YOUR SCHEDULE</small><h2>{t("Calendar")}</h2>
             {s.tasks
               .filter((x) => !x.done)
               .sort((a, b) => a.date.localeCompare(b.date))
@@ -965,10 +973,11 @@ function Workspace({ page }) {
                   {x.date.slice(0, 10)} · {x.title}
                 </p>
               ))}
+            {!s.tasks.some(x=>!x.done) && <p>No upcoming activities. Add a task to plan ahead.</p>}
             <Link to="/tasks">{t("New task")} ↗</Link>
           </article>
           <article>
-            <h2>{t("Digital Khata")}</h2>
+            <small>YOUR FINANCES</small><h2>{t("Digital Khata")}</h2>
             <Chart
               data={[
                 { name: t("Income"), value: income },
