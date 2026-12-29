@@ -8,6 +8,17 @@ const places = {
   sheikhupura: [31.71, 73.99],
   bahawalpur: [29.4, 71.68],
   "rahim yar khan": [28.42, 70.3],
+  hyderabad: [25.38, 68.37],
+  sukkur: [27.71, 68.86],
+  larkana: [27.56, 68.21],
+  mirpurkhas: [25.53, 69.01],
+  peshawar: [34.01, 71.58],
+  mardan: [34.2, 72.05],
+  swabi: [34.12, 72.47],
+  quetta: [30.18, 66.99],
+  sibi: [29.55, 67.88],
+  gilgit: [35.92, 74.31],
+  muzaffarabad: [34.37, 73.47],
 };
 export async function weather(db, f) {
   const farmId = f.id,

@@ -1,0 +1,37 @@
+# Kissan360 backend + Postgres on Render (Blueprint).
+# Place at REPO ROOT as render.yaml. Render: New > Blueprint > pick this repo.
+# Backend uses backend/Dockerfile (CMD already runs: prisma migrate deploy && node seed.js && node server.js).
+# IMPORTANT: do NOT set NODE_ENV=production before first seed — backend/seed.js
+# refuses to run in production. After demo data exists you may set it to
+# production (enables Secure cookies); seed then no-ops/fails harmlessly only
+# if removed from CMD — see DEPLOY.md.
+services:
+  - type: web
+    name: kissan360-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      # PORT is injected by Render automatically; server.js reads process.env.PORT.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kissan360-db
+          property: connectionString
+      - key: DEMO_PASSWORD
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false # set to https://<your-vercel-domain> after frontend deploy
+      - key: ML_URL
+        value: "" # optional; planning falls back to rules-1 when ML is down
+      - key: LOCAL_RESET
+        value: "false"
+databases:
+  - name: kissan360-db
+    plan: free # NOTE: Render free Postgres expires after 30 days. For a
+    # longer-lived demo use Neon/Supabase free Postgres instead and paste its
+    # connection string as DATABASE_URL (delete this databases block).
+    postgresMajorVersion: "17"

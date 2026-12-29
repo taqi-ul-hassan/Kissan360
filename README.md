@@ -1,6 +1,6 @@
 # Kissan360
 
-A CSC336 semester project for planning crops, keeping farm accounts and arranging equipment rentals in Pakistan. This is a **local classroom demonstration**. Prices and agronomic assumptions are illustrative. Do not rely on them for financial or planting decisions.
+A CSC336 semester project for planning crops, keeping farm accounts and arranging equipment rentals in Pakistan. This is a **classroom demonstration** (local, or hosted per [DEPLOY.md](DEPLOY.md)). All seeded people, farms, machines and prices are fictional synthetic demo data. Prices and agronomic assumptions are illustrative. Do not rely on them for financial or planting decisions.
 
 [Walkthrough](docs/MANUAL.md) · [API](docs/API.md) · [Report and diagrams](docs/REPORT.md) · [Lecture map](docs/CSC336.md) · [Viva](docs/VIVA.md) · [Presentation](docs/presentation.html) · [Progress and limits](PROJECT_STATUS.md)
 
@@ -17,8 +17,8 @@ Saathi supports typed input and browser speech features when available. It can u
 
 | Role | Development accounts |
 | --- | --- |
-| Farmer | farmer1@example.test, farmer2@example.test, farmer3@example.test |
-| Owner | owner1@example.test, owner2@example.test |
+| Farmer | farmer1@example.test … farmer18@example.test (18 fictional farmers across Punjab, Sindh, Khyber Pakhtunkhwa, Balochistan, Gilgit-Baltistan and Azad Kashmir) |
+| Owner | owner1@example.test … owner12@example.test (12 fictional machinery owners, 20 machine listings) |
 | Administrator | admin@example.test |
 
 All seed accounts use **DEMO_PASSWORD** from the private backend/.env for manual setup or root .env for Compose. The seed only runs on an empty database. Changing the environment variable later does not change saved passwords. Never reuse the demo password. No credentials belong in Git.

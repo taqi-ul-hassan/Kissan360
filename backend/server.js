@@ -26,6 +26,12 @@ import {
 const db = new PrismaClient(),
   app = express(),
   api = express.Router();
+// Extra browser origins allowed to POST (e.g. the Vercel frontend domain
+// when /api is proxied to this backend). Comma-separated, scheme+host.
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
 const Bucket = process.env.S3_BUCKET,
   s3 =
     Bucket &&
@@ -51,7 +57,12 @@ api.use((req, res, next) => {
       } catch {
         check(false, 403, "Invalid origin");
       }
-      check(origin.host === req.headers.host, 403, "Invalid origin");
+      check(
+        origin.host === req.headers.host ||
+          allowedOrigins.includes(origin.origin),
+        403,
+        "Invalid origin",
+      );
     }
     check(
       req.is("application/json") ||
