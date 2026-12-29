@@ -861,6 +861,8 @@ function Workspace({ page }) {
   const [q, filter] = useState(""),
     [quantity, setQty] = useState(100),
     [freight, setCost] = useState(0),
+    [charges, setCharges] = useState({}),
+    [commodity, selectCommodity] = useState(""),
     [model, show] = useState();
   const [date, day] = useState(today),
     [period, scope] = useState("all"),
@@ -873,9 +875,18 @@ function Workspace({ page }) {
   };
   const [limit, more] = useState(20);
   const rows = (s[page] || [])
+    .filter((x) => page !== "prices" || !commodity || x.crop === commodity)
     .filter((x) => (!farm || x.farmId === farm) && inPeriod(x))
     .filter((x) => JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));
   if (page === "tasks") rows.sort((a, b) => a.date.localeCompare(b.date));
+  const net = (x) => x.price * quantity - Number(charges[x.market] || freight);
+  const latest =
+    page === "prices"
+      ? Array.from(
+          new Map([...rows].reverse().map((x) => [x.market, x])).values(),
+        )
+      : [];
+  const best = latest.reduce((a, b) => (!a || net(b) > net(a) ? b : a), null);
   const tx = page === "transactions" ? rows : s.transactions;
   const income = sum(
       tx.filter((x) => x.type === "income"),
@@ -1153,9 +1164,22 @@ function Workspace({ page }) {
       {page === "prices" && (
         <article>
           <label>
+            <select
+              aria-label="Commodity"
+              value={commodity}
+              onChange={(e) => selectCommodity(e.target.value)}
+            >
+              <option value="">All commodities</option>
+              {Array.from(new Set(s.prices.map((x) => x.crop)))
+                .sort()
+                .map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+            </select>{" "}
             Quantity (kg)
             <input
               type="number"
+              min="0"
               value={quantity}
               onChange={(e) => setQty(e.target.value)}
             />
@@ -1164,6 +1188,7 @@ function Workspace({ page }) {
             Transport (Rs)
             <input
               type="number"
+              min="0"
               value={freight}
               onChange={(e) => setCost(e.target.value)}
             />
@@ -1192,9 +1217,25 @@ function Workspace({ page }) {
         new Set(rows.map((x) => x.crop)).size === 1 && (
           <article>
             <h3>Best listed net return</h3>
-            {rows.reduce((a, b) => (+a.price > +b.price ? a : b)).market} ·{" "}
-            {money(Math.max(...rows.map((x) => +x.price)) * quantity - freight)}{" "}
-            · Same transport cost for all markets, including historical quotes.
+            {best.market} · {money(net(best))} · Latest matching quote per
+            market. Check date and source before selling.
+            <details>
+              <summary>Adjust transport by market</summary>
+              {latest.map((x) => (
+                <label key={x.id}>
+                  {x.market} · {x.date}
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder={String(freight)}
+                    value={charges[x.market] || ""}
+                    onChange={(e) =>
+                      setCharges({ ...charges, [x.market]: e.target.value })
+                    }
+                  />
+                </label>
+              ))}
+            </details>
           </article>
         )}
       {!rows.length && <article>{t("No records yet.")}</article>}
@@ -1269,8 +1310,7 @@ function Workspace({ page }) {
                 </p>
                 {page === "prices" && (
                   <h3>
-                    {money(x.price * 40)}/maund · Net{" "}
-                    {money(x.price * quantity - freight)}
+                    {money(x.price * 40)}/maund · Net {money(net(x))}
                   </h3>
                 )}
                 {page === "farms" && x.lat && x.lng && <MapView farm={x} />}
