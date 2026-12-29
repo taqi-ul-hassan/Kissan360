@@ -5,7 +5,7 @@ import "../styles/presentation.css";
 
 const source = window.KISSAN360_CONFIG?.introVideo || import.meta.env.VITE_INTRO_VIDEO_URL || "/media/kissan360-intro.mp4";
 
-/** Playback starts only after a click. The actual film is supplied separately. */
+/** Playback starts only after a click. The captioned visual edit is included with the application. */
 export default function Presentation() {
   const video = useRef(null);
   const [message, setMessage] = useState("");
@@ -38,8 +38,9 @@ export default function Presentation() {
         </section>
         {message && <p role="alert" className="presentation-error">{message}</p>}
         <div className="presentation-actions"><button onClick={() => play(true)} className="presentation-replay"><RotateCcw size={18}/> Replay</button><button onClick={finish} className="presentation-enter">Continue to Kissan360 <ArrowRight size={18}/></button></div>
-        <p className="presentation-note">English and Urdu subtitles can be selected in the video controls. The film is supplied separately.</p>
+        <p className="presentation-note">English and Urdu subtitles can be selected in the video controls. This captioned visual edit has no recorded voiceover yet.</p>
       </div>
     </main>
   );
 }
+

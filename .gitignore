@@ -42,4 +42,4 @@ test-results/
 *.swp
 *.db
 .cache/
-frontend/public/media/kissan360-intro.mp4
+work/

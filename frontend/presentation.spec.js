@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
 
 test.use({ channel: process.env.BROWSER_CHANNEL || "chrome", baseURL: process.env.APP_URL || "http://127.0.0.1:5173" });
 
@@ -23,10 +22,9 @@ test("presentation has accessible controls, subtitles, missing media fallback an
 });
 
 test("presentation plays and replays a supplied video", async ({ page }) => {
-  const video = readFileSync(new URL("../tests/fixtures/one-second.mp4", import.meta.url));
-  await page.route("**/media/kissan360-intro.mp4", route => route.fulfill({ status: 200, contentType: "video/mp4", body: video }));
   await page.goto("/presentation");
   await page.getByRole("button", { name: "Play introduction" }).click();
+  await expect.poll(() => page.locator("video").evaluate(v => v.duration)).toBeGreaterThan(74);
   await expect.poll(() => page.locator("video").evaluate(v => v.currentTime)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Replay" }).click();
   await expect.poll(() => page.locator("video").evaluate(v => v.currentTime)).toBeGreaterThan(0);
